@@ -4,12 +4,12 @@
 
 ## PROJECT INFORMATION
 
-- Project title:
+- Project title: ChargeReach LA: Mapping Access to Public Fast-Charging Infrastructure
 - Team members:
-  1. member-name member-username@usc.edu
-  2. member-name member-username@usc.edu
-  3. member-name member-username@usc.edu
-  4. member-name member-username@usc.edu
+  1. TienChing(Jeremy) Hsieh tienchin@usc.edu
+  2. Guanda(Justin) Chen guandach@usc.edu
+  3. Huabei Weng huabeiwe@usc.edu
+  4. Jingwen Wang jwang426@usc.edu
 
 ## ARTIFACTS
 
