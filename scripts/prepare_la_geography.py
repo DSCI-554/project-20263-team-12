@@ -77,8 +77,17 @@ tracts = gpd.read_file(TRACT_FILE)
 print(f"California tracts: {len(tracts):,}")
 print(f"Tracts CRS: {tracts.crs}")
 
-tracts = tracts.to_crs("EPSG:4326")
+tracts = tracts[
+    (tracts["STATEFP"] == "06")
+    & (tracts["COUNTYFP"] == "037")
+].copy()
 
+print(
+    "Los Angeles County tracts:",
+    f"{len(tracts):,}"
+)
+
+tracts = tracts.to_crs("EPSG:4326")
 
 # Keep tracts that intersect the LA city boundary
 la_boundary_geometry = la_city.geometry.union_all()
