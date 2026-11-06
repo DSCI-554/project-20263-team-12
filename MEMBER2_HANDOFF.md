@@ -58,7 +58,11 @@ scripts/member2_paper_stats.py writes docs/member2_stats.json for the paper
    the explorable dimension. The header states mode, threshold, connector class, and source date.
 2. **Choropleth first, routes second.** 1,108 tract polygons are visible at once; 1,106 routes are
    not. The default view hides all routes, a tract click renders exactly one route, and the optional
-   "all routes" layer only serves to show why the default is filtered (10% alpha, 1 px).
+   "all routes" layer only serves to show why the default is filtered (10% alpha, 1 px). The selected
+   route is drawn in saturated red (7 px at city scale, 8 px when zoomed) over a dark casing so it
+   separates from both the red travel-time class and the basemap, and the camera flies to the route's
+   bounding box because a 0.5–1 mi route is only ~10 px long at city zoom. A reset-view button returns
+   to the city view; station catchments are too large to frame automatically.
 3. **Two colour logics.** Travel time uses four interpretable classes (0–3, 3–5, 5–10, 10–15 min)
    with a pale-to-red ramp where red means worse access. Supply counts use a continuous,
    square-root-scaled blue ramp because the distribution is heavily skewed (20 to 1,596 ports).
