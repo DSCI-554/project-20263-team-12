@@ -1,3 +1,20 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# generated web assets (npm run copy-data recreates these from data/processed)
+public/data/
+
+# python
 .venv/
 
 data/cache/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
