@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DeckGL from '@deck.gl/react';
 import { GeoJsonLayer, PathLayer, ScatterplotLayer } from '@deck.gl/layers';
 import Map from 'react-map-gl/maplibre';
@@ -108,8 +108,68 @@ export default function MapView({
 }) {
   const [viewState, setViewState] = useState(INITIAL_VIEW_STATE);
   const deckRef = useRef(null);
+  const containerRef = useRef(null);
   const pointerStart = useRef(null);
+  const animRef = useRef(null);
+  const viewRef = useRef(INITIAL_VIEW_STATE);
   const zoom = viewState.zoom ?? INITIAL_VIEW_STATE.zoom;
+
+  useEffect(() => {
+    viewRef.current = viewState;
+  }, [viewState]);
+
+  const animateTo = (target, duration = 700) => {
+    const start = { ...viewRef.current };
+    const t0 = performance.now();
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / duration);
+      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      setViewState({
+        ...start,
+        longitude: start.longitude + (target.longitude - start.longitude) * e,
+        latitude: start.latitude + (target.latitude - start.latitude) * e,
+        zoom: start.zoom + (target.zoom - start.zoom) * e,
+      });
+      if (k < 1) animRef.current = requestAnimationFrame(step);
+    };
+    animRef.current = requestAnimationFrame(step);
+  };
+
+  // A selected route is only a few pixels long at citywide zoom, so fly to it.
+  useEffect(() => {
+    if (!selectedGEOID) return;
+    const route = data.routesByGeoid.get(String(selectedGEOID));
+    const tract = data.tractByGeoid.get(String(selectedGEOID));
+    const coords = route?.geometry?.coordinates ?? tract?.geometry?.coordinates?.[0];
+    if (!coords || coords.length < 2) return;
+
+    let minLon = Infinity;
+    let maxLon = -Infinity;
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+    coords.forEach(([lon, lat]) => {
+      minLon = Math.min(minLon, lon);
+      maxLon = Math.max(maxLon, lon);
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+    });
+
+    const el = containerRef.current;
+    const w = el?.clientWidth ?? 900;
+    const h = el?.clientHeight ?? 700;
+    const dLon = Math.max(maxLon - minLon, 1e-4);
+    const dLat = Math.max(maxLat - minLat, 1e-4);
+    const worldFromLon = (w * 0.55 * 360) / dLon;
+    const worldFromLat = (h * 0.55 * 360) / (dLat * 1.45);
+    const targetZoom = Math.max(11.2, Math.min(14, Math.log2(Math.min(worldFromLon, worldFromLat) / 256)));
+
+    animateTo({
+      longitude: (minLon + maxLon) / 2,
+      latitude: (minLat + maxLat) / 2,
+      zoom: targetZoom,
+    });
+  }, [selectedGEOID, data]);
 
   const catchment = selectedStationId ? data.catchmentByStation.get(String(selectedStationId)) : null;
   const catchmentSet = catchment?.tractSet ?? null;
@@ -208,24 +268,24 @@ export default function MapView({
   }
 
   if (showRoutes && selectedRoute) {
-    const pathWidth = zoom >= 11 ? 6 : 4;
+    const pathWidth = zoom >= 11 ? 8 : 7;
     layers.push(
       new PathLayer({
         id: 'route-casing',
         data: [selectedRoute],
         pickable: false,
         getPath: (f) => f.geometry.coordinates,
-        getColor: [8, 20, 34, 220],
-        getWidth: pathWidth + 3,
+        getColor: [8, 20, 34, 230],
+        getWidth: pathWidth + 5,
         widthUnits: 'pixels',
-        widthMinPixels: pathWidth + 3,
+        widthMinPixels: pathWidth + 5,
       }),
       new PathLayer({
         id: 'route-selected',
         data: [selectedRoute],
         pickable: false,
         getPath: (f) => f.geometry.coordinates,
-        getColor: [56, 189, 248, 255],
+        getColor: [255, 45, 45, 255],
         getWidth: pathWidth,
         widthUnits: 'pixels',
         widthMinPixels: pathWidth,
@@ -259,7 +319,7 @@ export default function MapView({
         radiusUnits: 'pixels',
         lineWidthUnits: 'pixels',
         getPosition: (f) => f.geometry.coordinates,
-        getRadius: (f) => (3 + 1.9 * Math.sqrt(f.properties['EV DC Fast Count'] ?? 1)) * sizeScale,
+        getRadius: (f) => (4 + 1.9 * Math.sqrt(f.properties['EV DC Fast Count'] ?? 1)) * sizeScale,
         radiusMinPixels: 2.5,
         radiusMaxPixels: 18,
         getFillColor: [244, 114, 182, 235],
@@ -354,14 +414,19 @@ export default function MapView({
     const info = deckRef.current?.pickObject({
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
-      radius: 4,
+      radius: 7,
       layerIds: ['stations', 'tracts'],
     });
     handleClick(info);
   };
 
   return (
-    <div className="map-canvas" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+    <div
+      className="map-canvas"
+      ref={containerRef}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+    >
       <Map
         {...viewState}
         mapLib={maplibregl}
@@ -381,7 +446,7 @@ export default function MapView({
         style={{ position: 'absolute', inset: 0 }}
       />
       <div className="map-attribution">
-        Basemap 穢 CARTO, OpenStreetMap contributors 繚 Routing 穢 OpenStreetMap contributors 繚 Stations AFDC
+        Basemap © CARTO, OpenStreetMap contributors · Routing © OpenStreetMap contributors · Stations AFDC
         (retrieved 2026-11-04)
       </div>
       <div className="map-zoombar">
@@ -400,6 +465,18 @@ export default function MapView({
           aria-label="Zoom out"
         >
           −
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-dark"
+          onClick={() => {
+            if (animRef.current) cancelAnimationFrame(animRef.current);
+            setViewState({ ...INITIAL_VIEW_STATE });
+          }}
+          aria-label="Reset map view"
+          title="Reset map view"
+        >
+          ⤢
         </button>
       </div>
     </div>
