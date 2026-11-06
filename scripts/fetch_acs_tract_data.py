@@ -181,6 +181,10 @@ unmatched = merged["population"].isna().sum()
 print(f"LA study-area tracts: {len(merged):,}")
 print(f"Matched ACS tracts: {matched:,}")
 print(f"Unmatched ACS tracts: {unmatched:,}")
+print(
+    "Total study-area population:",
+    f"{merged['population'].sum():,.0f}"
+)
 
 if unmatched > 0:
     print("Unmatched GEOIDs:")

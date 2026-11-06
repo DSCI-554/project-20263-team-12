@@ -89,17 +89,35 @@ print(
 
 tracts = tracts.to_crs("EPSG:4326")
 
-# Keep tracts that intersect the LA city boundary
-la_boundary_geometry = la_city.geometry.union_all()
+tracts_utm = tracts.to_crs("EPSG:32611")
+la_city_utm_for_selection = la_city.to_crs(
+    "EPSG:32611"
+)
 
-la_tracts = tracts[
-    tracts.geometry.intersects(
-        la_boundary_geometry
-    )
-].copy()
+la_boundary_geometry_utm = (
+    la_city_utm_for_selection
+    .geometry
+    .union_all()
+)
+
+tract_internal_points = (
+    tracts_utm
+    .geometry
+    .representative_point()
+)
+
+inside_la = tract_internal_points.within(
+    la_boundary_geometry_utm
+)
+
+la_tracts = (
+    tracts_utm[inside_la]
+    .copy()
+    .to_crs("EPSG:4326")
+)
 
 print(
-    "Tracts intersecting Los Angeles city:",
+    "Tracts assigned to Los Angeles city:",
     f"{len(la_tracts):,}"
 )
 
