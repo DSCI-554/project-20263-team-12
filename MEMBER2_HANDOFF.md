@@ -101,20 +101,6 @@ Browser tests (headless Chrome, production build, sub-path URL):
 Screenshots in `docs/figures/` were captured from the local production build at 1600×950. Recapture
 from the public GitHub Pages URL before the paper is final.
 
-## Why catchments look larger than a neighbourhood
-
-A 15-minute catchment is *every* tract that can drive to the station in 15 minutes, not the tracts closest
-to it. At free-flow speeds 15 minutes covers roughly 5–15 miles of road, so the median catchment holds 272
-tracts and the largest holds 674 of 1,108 (61%); only about 1% of a typical catchment sits within 2 miles of
-the station. This is a property of the measure, not a routing bug: the same per-tract drive times reproduce
-the nearest-station results (median 2.21 min) and the 15-minute supply counts.
-
-Because this is counter-intuitive on screen, the station panel now states the count as "590 of 1,108 (53%)"
-with an explicit note, the layer is labelled "Station catchment (15 min)", and the Data & method panel
-defines the term. If a reviewer expects a compact service area, that would be a different measure (tracts for
-which this station is the nearest one); it is not what the assignment asks for and the precomputed data does
-not contain it.
-
 ## Numbers for Reachability Results
 
 From `docs/member2_stats.json` (regenerate with `python scripts/member2_paper_stats.py`):
@@ -137,13 +123,3 @@ Interpretation: drive-time access is strong almost everywhere and is *better* in
 multifamily tracts, where stations cluster. The visible inequity is in the volume and capacity of
 reachable supply (80× spread), not in raw proximity. Do not claim that renters have longer drive
 times; the data contradicts it.
-
-## What is left for Member 2
-
-- Write "Design and Implementation" and "Reachability Results" in your own words from the decision
-  list and numbers above (the course forbids AI-written paper prose, so this file is a fact sheet,
-  not draft text).
-- Recapture `docs/figures/` from the deployed URL once Member 4 publishes, and check the figure
-  captions name the measure, mode, threshold, and source date.
-- Confirm with Member 4 where the page sits in navigation, then delete or keep this file as
-  documentation.
