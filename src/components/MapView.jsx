@@ -258,11 +258,11 @@ export default function MapView({
         data: data.routes.features,
         pickable: false,
         getPath: (f) => f.geometry.coordinates,
-        getColor: [148, 163, 184, 26],
-        getWidth: 1,
+        getColor: [57, 255, 20, 80],
+        getWidth: 1.2,
         widthUnits: 'pixels',
-        widthMinPixels: 0.6,
-        widthMaxPixels: 2,
+        widthMinPixels: 0.8,
+        widthMaxPixels: 2.4,
       }),
     );
   }

@@ -78,7 +78,7 @@ export default function ControlPanel({
       />
       <Switch
         id="layer-all-routes"
-        label={`All ${summary.routes.toLocaleString()} routes (faint)`}
+        label={`All ${summary.routes.toLocaleString()} routes (green)`}
         checked={layers.allRoutes}
         onChange={(v) => onLayerChange('allRoutes', v)}
         disabled={!layers.routes}
