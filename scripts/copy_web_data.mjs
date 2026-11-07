@@ -15,6 +15,8 @@ const FILES = [
   'la_tract_nearest_dcfc_routes.geojson',
   'station_catchments_15min.json',
   'la_city_boundary.geojson',
+  'la_tract_renter_supply.json',
+  'primary_summary.json',
 ];
 
 mkdirSync(dest, { recursive: true });

@@ -49,7 +49,7 @@ export const METRICS = {
     classes: [0, 3, 5, 10, 15],
     legendLabels: ['0–3 min', '3–5 min', '5–10 min', '10–15 min'],
     description:
-      'Free-flow driving time from the tract population-weighted origin to the nearest public open DC fast charging station.',
+      'Free-flow driving time from the tract internal representative point to the nearest public open DC fast charging station.',
     format: (v) => `${v.toFixed(2)} min`,
     axisFormat: (v) => Number(v).toFixed(0),
     valueLabel: 'drive time',

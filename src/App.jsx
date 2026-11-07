@@ -1,11 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ReachabilityPage from './pages/ReachabilityPage';
+import PrimaryPage from './pages/PrimaryPage';
+
+const currentPage = () => window.location.hash === '#need-supply' ? 'need-supply' : 'reachability';
 
 export default function App() {
   const [showAbout, setShowAbout] = useState(false);
+  const [page, setPage] = useState(currentPage);
+  const [visitedPrimary, setVisitedPrimary] = useState(() => currentPage() === 'need-supply');
+
+  useEffect(() => {
+    const syncPage = () => {
+      const next = currentPage();
+      setPage(next);
+      if (next === 'need-supply') setVisitedPrimary(true);
+    };
+    window.addEventListener('hashchange', syncPage);
+    return () => window.removeEventListener('hashchange', syncPage);
+  }, []);
+
+  useEffect(() => {
+    document.title = `ChargeReach LA · ${page === 'need-supply' ? 'Need vs. supply' : 'Reachability map'}`;
+  }, [page]);
 
   return (
     <div className="cr-app">
+      <a className="cr-skip-link" href="#page-content" onClick={(event) => {
+        event.preventDefault();
+        document.getElementById('page-content')?.focus();
+      }}>Skip to visualization</a>
       <header className="cr-header">
         <div className="cr-brand">
           <span className="cr-logo" aria-hidden="true">
@@ -25,6 +48,7 @@ export default function App() {
             className="btn btn-sm btn-outline-light"
             onClick={() => setShowAbout((v) => !v)}
             aria-expanded={showAbout}
+            aria-controls="data-method"
           >
             {showAbout ? 'Hide method' : 'Data & method'}
           </button>
@@ -32,10 +56,10 @@ export default function App() {
       </header>
 
       {showAbout ? (
-        <div className="cr-about">
+        <div className="cr-about" id="data-method" role="region" aria-label="Data and method">
           <p>
-            Drive times are computed offline on the OpenStreetMap drivable network from a population-weighted
-            origin in each census tract to every public, open DC fast charging station in a 10-mile buffer around
+            Drive times are computed offline on the OpenStreetMap drivable network from an internal representative
+            point in each census tract to every public, open DC fast charging station in a 10-mile buffer around
             the City of Los Angeles. Stations come from the U.S. Department of Energy Alternative Fuels Data
             Center (retrieved 2026-11-04); demographics come from 2024 ACS 5-year tract estimates; tracts and the
             city boundary come from Census TIGER/Line 2024.
@@ -50,7 +74,25 @@ export default function App() {
         </div>
       ) : null}
 
-      <ReachabilityPage />
+      <nav className="cr-navigation nav" aria-label="Visualization pages">
+        <a className={`nav-link ${page === 'need-supply' ? 'active' : ''}`} href="#need-supply"
+          aria-current={page === 'need-supply' ? 'page' : undefined}>
+          <span>01</span> Need vs. supply <small>Design preview</small>
+        </a>
+        <a className={`nav-link ${page === 'reachability' ? 'active' : ''}`} href="#reachability"
+          aria-current={page === 'reachability' ? 'page' : undefined}>
+          <span>02</span> Reachability map <small>Interactive</small>
+        </a>
+      </nav>
+
+      <div id="page-content" className="cr-page-host" tabIndex={-1}>
+        <section className="cr-page" hidden={page !== 'need-supply'} aria-label="Need vs. supply">
+          {visitedPrimary && <PrimaryPage />}
+        </section>
+        <section className="cr-page" hidden={page !== 'reachability'} aria-label="Reachability map">
+          <ReachabilityPage />
+        </section>
+      </div>
 
       <footer className="cr-footer">
         DSCI 554 · Team 12 · pre-submission build · computed reachability, not a live availability feed
