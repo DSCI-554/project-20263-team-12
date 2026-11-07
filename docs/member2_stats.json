@@ -1,0 +1,86 @@
+{
+  "tracts": 1108,
+  "route_geometries": 1106,
+  "tracts_without_route_geometry": 2,
+  "stations": 404,
+  "total_dc_fast_ports": 3025,
+  "median_ports_per_station": 4.0,
+  "travel_time_min": {
+    "median": 2.21,
+    "p90": 4.01,
+    "max": 13.08,
+    "share_within_3": 0.721,
+    "share_within_5": 0.954,
+    "share_over_10": 0.003
+  },
+  "ports_15min": {
+    "min": 20,
+    "median": 786.5,
+    "max": 1596,
+    "ratio_max_min": 79.8
+  },
+  "correlation": {
+    "travel_vs_renter": {
+      "r": -0.46,
+      "n": 1101
+    },
+    "travel_vs_multifamily": {
+      "r": -0.443,
+      "n": 1102
+    }
+  },
+  "slowest_decile": {
+    "cutoff_min": 4.01,
+    "mean_renter_share": 36.6,
+    "mean_multifamily_share": 20.2,
+    "tracts": 114
+  },
+  "fastest_decile": {
+    "mean_renter_share": 81.3,
+    "mean_multifamily_share": 70.6,
+    "tracts": 113
+  },
+  "catchments": {
+    "entries": 404,
+    "median_tracts_served": 272.0,
+    "max_tracts_served": 674,
+    "empty": [
+      {
+        "id": "353806",
+        "name": "Hawaiian Gardens, CA - E Carson St - Tesla Supercharger"
+      },
+      {
+        "id": "323271",
+        "name": "Hawaiian Gardens, CA - Tesla Supercharger"
+      },
+      {
+        "id": "348769",
+        "name": "Skirball Cultural Center"
+      },
+      {
+        "id": "405831",
+        "name": "MINI of Monrovia"
+      },
+      {
+        "id": "260887",
+        "name": "Chase Bank - 801 Pacific Coast Hwy"
+      },
+      {
+        "id": "215000",
+        "name": "Regency Seal Beach Center (Seal Beach, CA)"
+      }
+    ]
+  },
+  "route_distance_mi": {
+    "median": 1.24,
+    "max": 7.69
+  },
+  "networks": {
+    "Tesla": 99,
+    "eVgo Network": 74,
+    "ChargePoint Network": 64,
+    "Electrify America": 45,
+    "EVCS": 36,
+    "Non-Networked": 25
+  }
+}

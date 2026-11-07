@@ -1,0 +1,23 @@
+// Verify Member 3 assets and their join to the integrated tract layer.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read = (name) => JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), 'utf8'));
+const rows = read('la_tract_renter_supply.json');
+const summary = read('primary_summary.json');
+const tracts = read('la_census_tracts_access_metrics.geojson');
+const ids = new Set(tracts.features.map(f => String(f.properties.GEOID)));
+assert.equal(rows.length, summary.tracts_total);
+assert.equal(new Set(rows.map(r => String(r.GEOID))).size, rows.length, 'Duplicate primary tract IDs');
+assert.ok(rows.every(r => ids.has(String(r.GEOID))), 'Primary tract missing from map');
+const valid = rows.filter(r => Number.isFinite(r.ports_per_1k_renter_hh));
+assert.equal(valid.length, summary.tracts_with_value);
+const priority = rows.filter(r => r.priority_gap);
+assert.equal(priority.length, summary.priority_gap_tracts);
+assert.equal(priority.reduce((n, r) => n + r.population, 0), summary.priority_gap_population);
+assert.equal(priority.reduce((n, r) => n + r.renter_households, 0), summary.priority_gap_renter_households);
+assert.ok(valid.every(r => r.ports_per_1k_renter_hh >= 0));
+const png = readFileSync(new URL('../public/design/primary-challenge.png', import.meta.url));
+assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Figma preview must be a PNG');
+assert.equal(png.readUInt32BE(16), 3200);
+assert.equal(png.readUInt32BE(20), 1900);
+console.log(`PASS  Primary assets: ${rows.length} joined tracts, ${valid.length} supply values, ${priority.length} priority tracts; original 3200×1900 Figma export`);
