@@ -79,8 +79,8 @@ MapLibre 6 uses an explicit Vite worker URL; scoped deck.gl dependencies avoid u
 3. Merge the reviewed integration into `main`. The same workflow publishes the build.
 4. Confirm the deployment succeeds in Actions and open the URL returned by the deployment.
 
-The expected project address is `https://dsci-554.github.io/project-20263-team-12/`.
-This address is only live after a successful deployment. Every data/design URL uses
+Public demonstration: [ChargeReach LA](https://dsci-554.github.io/project-20263-team-12/).
+Deployment has been verified on GitHub Pages. Every data/design URL uses
 `import.meta.env.BASE_URL`; the workflow supplies the repository name. For another hosting root,
 set `VITE_BASE=/` when building. No deployment token belongs in source control.
 
@@ -97,5 +97,5 @@ remains a Figma placeholder until the team implements those interactions.
 ## Remaining student-authored artifacts
 
 The paper, presentation, recorded video/narration, personal contribution entries and submission
-links still need to be completed by the students. `SUBMISSION.md` and `paper.pdf` were not changed
-by this integration. This README documents software setup and integration, not submission prose.
+links still need to be completed by the students. The verified demonstration URL is filled in
+`SUBMISSION.md`; contribution entries and the other artifact links remain for students to complete. This README documents software setup and integration, not submission prose.

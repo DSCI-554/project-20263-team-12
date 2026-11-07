@@ -15,7 +15,7 @@
 
 Make sure the links are accessible.
 - [Paper PDF](paper.pdf) (replace the placeholder `paper.pdf` in this repository with the PDF of your paper, keeping the file name) and [Paper Overleaf URL](<overleaf-article-url>)
-- [Demonstration URL](<demo-url>)
+- [Demonstration URL](https://dsci-554.github.io/project-20263-team-12/)
 - [YouTube video Link](<youtube-video-url>)
 - [Presentation URL](<presentation-pdf-url>)
 
