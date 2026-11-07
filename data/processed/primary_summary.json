@@ -1,0 +1,153 @@
+{
+  "method": "2SFCA, 15-minute driving catchments, demand = renter-occupied households in City of LA tracts",
+  "tracts_total": 1108,
+  "tracts_with_value": 1100,
+  "renter_share_tercile_cuts_pct": [
+    54.0,
+    78.9
+  ],
+  "supply_tercile_cuts_ports_per_1k": [
+    1.93,
+    3.37
+  ],
+  "supply_ports_per_1k": {
+    "p10": 1.29,
+    "median": 2.64,
+    "p90": 5.87
+  },
+  "corr_renter_share_vs_raw_ports_15min": 0.547,
+  "corr_renter_share_vs_adjusted_supply": -0.008,
+  "priority_gap_tracts": 93,
+  "priority_gap_population": 296272,
+  "priority_gap_renter_households": 121153,
+  "bivariate_cells": {
+    "need1_supply2": {
+      "tracts": 112,
+      "population": 382053
+    },
+    "need2_supply2": {
+      "tracts": 130,
+      "population": 417916
+    },
+    "need1_supply1": {
+      "tracts": 142,
+      "population": 516509
+    },
+    "need0_supply0": {
+      "tracts": 162,
+      "population": 576597
+    },
+    "need0_supply1": {
+      "tracts": 79,
+      "population": 275367
+    },
+    "need0_supply2": {
+      "tracts": 125,
+      "population": 482093
+    },
+    "need1_supply0": {
+      "tracts": 113,
+      "population": 407032
+    },
+    "need2_supply0": {
+      "tracts": 93,
+      "population": 296272
+    },
+    "need2_supply1": {
+      "tracts": 144,
+      "population": 473752
+    }
+  },
+  "top10_priority_gap": [
+    {
+      "GEOID": "06037101222",
+      "name": "Census Tract 1012.22",
+      "renter_percent": 90.88016967126192,
+      "ports_per_1k_renter_hh": 0.845,
+      "ports_15min": 233,
+      "travel_time_min": 5.31,
+      "population": 2290.0
+    },
+    {
+      "GEOID": "06037124203",
+      "name": "Census Tract 1242.03",
+      "renter_percent": 79.48417350527549,
+      "ports_per_1k_renter_hh": 1.109,
+      "ports_15min": 480,
+      "travel_time_min": 3.3,
+      "population": 2109.0
+    },
+    {
+      "GEOID": "06037122410",
+      "name": "Census Tract 1224.10",
+      "renter_percent": 86.5040650406504,
+      "ports_per_1k_renter_hh": 1.181,
+      "ports_15min": 476,
+      "travel_time_min": 1.89,
+      "population": 3967.0
+    },
+    {
+      "GEOID": "06037123203",
+      "name": "Census Tract 1232.03",
+      "renter_percent": 91.7753259779338,
+      "ports_per_1k_renter_hh": 1.2,
+      "ports_15min": 488,
+      "travel_time_min": 2.25,
+      "population": 2643.0
+    },
+    {
+      "GEOID": "06037125310",
+      "name": "Census Tract 1253.10",
+      "renter_percent": 81.57439446366782,
+      "ports_per_1k_renter_hh": 1.207,
+      "ports_15min": 537,
+      "travel_time_min": 2.96,
+      "population": 4373.0
+    },
+    {
+      "GEOID": "06037132301",
+      "name": "Census Tract 1323.01",
+      "renter_percent": 89.5940959409594,
+      "ports_per_1k_renter_hh": 1.21,
+      "ports_15min": 271,
+      "travel_time_min": 2.25,
+      "population": 3604.0
+    },
+    {
+      "GEOID": "06037124104",
+      "name": "Census Tract 1241.04",
+      "renter_percent": 89.42042318307267,
+      "ports_per_1k_renter_hh": 1.216,
+      "ports_15min": 496,
+      "travel_time_min": 3.3,
+      "population": 2780.0
+    },
+    {
+      "GEOID": "06037124105",
+      "name": "Census Tract 1241.05",
+      "renter_percent": 83.58913813459267,
+      "ports_per_1k_renter_hh": 1.216,
+      "ports_15min": 496,
+      "travel_time_min": 3.54,
+      "population": 2199.0
+    },
+    {
+      "GEOID": "06037122122",
+      "name": "Census Tract 1221.22",
+      "renter_percent": 90.17980636237898,
+      "ports_per_1k_renter_hh": 1.222,
+      "ports_15min": 397,
+      "travel_time_min": 2.82,
+      "population": 2446.0
+    },
+    {
+      "GEOID": "06037127910",
+      "name": "Census Tract 1279.10",
+      "renter_percent": 79.43174799258801,
+      "ports_per_1k_renter_hh": 1.236,
+      "ports_15min": 398,
+      "travel_time_min": 1.43,
+      "population": 5103.0
+    }
+  ]
+}
