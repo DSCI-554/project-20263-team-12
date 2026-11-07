@@ -1,7 +1,3 @@
-// Data loading for the processed ChargeReach LA outputs produced by Member 1.
-// All URLs go through import.meta.env.BASE_URL so GitHub Pages sub-path
-// deployments (/project-20263-team-12/) resolve correctly.
-
 const BASE = import.meta.env.BASE_URL;
 
 export const FILES = {
