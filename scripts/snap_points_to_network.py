@@ -4,39 +4,39 @@ import geopandas as gpd
 import osmnx as ox
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[1]
 
-GRAPH_FILE = (
-    PROJECT_ROOT
+graph_file = (
+    project_root
     / "data"
     / "cache"
     / "osmnx"
     / "la_drive_10mi.graphml"
 )
 
-ORIGIN_FILE = (
-    PROJECT_ROOT
+origin_file = (
+    project_root
     / "data"
     / "processed"
     / "la_tract_origins.geojson"
 )
 
-STATION_FILE = (
-    PROJECT_ROOT
+station_file = (
+    project_root
     / "data"
     / "processed"
     / "la_dcfc_stations_buffered.geojson"
 )
 
-ORIGIN_OUTPUT = (
-    PROJECT_ROOT
+origin_output = (
+    project_root
     / "data"
     / "processed"
     / "la_tract_origins_snapped.geojson"
 )
 
-STATION_OUTPUT = (
-    PROJECT_ROOT
+station_output = (
+    project_root
     / "data"
     / "processed"
     / "la_dcfc_stations_snapped.geojson"
@@ -44,7 +44,7 @@ STATION_OUTPUT = (
 
 
 print("Loading road network...")
-graph = ox.io.load_graphml(GRAPH_FILE)
+graph = ox.io.load_graphml(graph_file)
 
 print(f"Road nodes: {graph.number_of_nodes():,}")
 print(f"Road edges: {graph.number_of_edges():,}")
@@ -102,8 +102,8 @@ def snap_to_network(gdf, label):
     return gdf
 
 
-origins = gpd.read_file(ORIGIN_FILE)
-stations = gpd.read_file(STATION_FILE)
+origins = gpd.read_file(origin_file)
+stations = gpd.read_file(station_file)
 
 origins_snapped = snap_to_network(
     origins,
@@ -117,16 +117,16 @@ stations_snapped = snap_to_network(
 
 
 origins_snapped.to_file(
-    ORIGIN_OUTPUT,
+    origin_output,
     driver="GeoJSON",
 )
 
 stations_snapped.to_file(
-    STATION_OUTPUT,
+    station_output,
     driver="GeoJSON",
 )
 
 
 print("\nSaved:")
-print(ORIGIN_OUTPUT)
-print(STATION_OUTPUT)
+print(origin_output)
+print(station_output)

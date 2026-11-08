@@ -4,42 +4,42 @@ import geopandas as gpd
 import pandas as pd
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[1]
 
-PLACE_FILE = (
-    PROJECT_ROOT
+place_file = (
+    project_root
     / "data"
     / "raw"
     / "tl_2024_06_place"
     / "tl_2024_06_place.shp"
 )
 
-TRACT_FILE = (
-    PROJECT_ROOT
+tract_file = (
+    project_root
     / "data"
     / "raw"
     / "tl_2024_06_tract"
     / "tl_2024_06_tract.shp"
 )
 
-STATION_FILE = (
-    PROJECT_ROOT
+station_file = (
+    project_root
     / "data"
     / "processed"
     / "ca_public_open_dcfc.csv"
 )
 
-OUTPUT_DIR = (
-    PROJECT_ROOT
+output_dir = (
+    project_root
     / "data"
     / "processed"
 )
 
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+output_dir.mkdir(parents=True, exist_ok=True)
 
 
 # Read California incorporated places
-places = gpd.read_file(PLACE_FILE)
+places = gpd.read_file(place_file)
 
 print(f"California places: {len(places):,}")
 print(f"Places CRS: {places.crs}")
@@ -66,13 +66,13 @@ print(
 la_city = la_city.to_crs("EPSG:4326")
 
 la_city.to_file(
-    OUTPUT_DIR / "la_city_boundary.geojson",
+    output_dir / "la_city_boundary.geojson",
     driver="GeoJSON"
 )
 
 
 # Read California Census tracts
-tracts = gpd.read_file(TRACT_FILE)
+tracts = gpd.read_file(tract_file)
 
 print(f"California tracts: {len(tracts):,}")
 print(f"Tracts CRS: {tracts.crs}")
@@ -145,7 +145,7 @@ tract_columns = [
 la_tracts = la_tracts[tract_columns]
 
 la_tracts.to_file(
-    OUTPUT_DIR / "la_census_tracts.geojson",
+    output_dir / "la_census_tracts.geojson",
     driver="GeoJSON"
 )
 
@@ -154,19 +154,19 @@ la_tracts.to_file(
 # UTM Zone 11N is appropriate for Los Angeles
 la_city_utm = la_city.to_crs("EPSG:32611")
 
-BUFFER_METERS = 16093.44  # 10 miles
+buffer_meters = 16093.44  # 10 miles
 
 la_buffer_utm = la_city_utm.copy()
 
 la_buffer_utm["geometry"] = (
     la_buffer_utm.geometry.buffer(
-        BUFFER_METERS
+        buffer_meters
     )
 )
 
 # Convert filtered stations into point geometry
 stations = pd.read_csv(
-    STATION_FILE,
+    station_file,
     dtype={
         "ID": "string",
         "ZIP": "string",
@@ -214,7 +214,7 @@ la_stations = la_stations.to_crs(
 )
 
 la_stations.to_file(
-    OUTPUT_DIR
+    output_dir
     / "la_dcfc_stations_buffered.geojson",
     driver="GeoJSON",
 )
@@ -222,14 +222,14 @@ la_stations.to_file(
 
 print("Saved:")
 print(
-    OUTPUT_DIR
+    output_dir
     / "la_city_boundary.geojson"
 )
 print(
-    OUTPUT_DIR
+    output_dir
     / "la_census_tracts.geojson"
 )
 print(
-    OUTPUT_DIR
+    output_dir
     / "la_dcfc_stations_buffered.geojson"
 )

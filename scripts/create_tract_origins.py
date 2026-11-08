@@ -3,24 +3,24 @@ from pathlib import Path
 import geopandas as gpd
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[1]
 
-INPUT_FILE = (
-    PROJECT_ROOT
+input_file = (
+    project_root
     / "data"
     / "processed"
     / "la_census_tracts_acs.geojson"
 )
 
-OUTPUT_FILE = (
-    PROJECT_ROOT
+output_file = (
+    project_root
     / "data"
     / "processed"
     / "la_tract_origins.geojson"
 )
 
 
-tracts = gpd.read_file(INPUT_FILE)
+tracts = gpd.read_file(input_file)
 
 if tracts["GEOID"].duplicated().any():
     raise ValueError("Duplicate tract GEOIDs found")
@@ -60,11 +60,11 @@ if origins.geometry.is_empty.any():
     raise ValueError("Empty origin point geometry found")
 
 origins.to_file(
-    OUTPUT_FILE,
+    output_file,
     driver="GeoJSON",
 )
 
 print(f"Tract origins created: {len(origins):,}")
 print(f"Unique GEOIDs: {origins['GEOID'].nunique():,}")
 print(f"CRS: {origins.crs}")
-print(f"Saved to: {OUTPUT_FILE}")
+print(f"Saved to: {output_file}")

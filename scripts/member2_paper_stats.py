@@ -1,21 +1,14 @@
-"""Numbers for the Design/Implementation and Reachability Results sections.
-
-Reads only the web-facing processed files, so the figures quoted in the paper can be
-re-derived from exactly what the deployed map shows.
-
-Usage:  python scripts/member2_paper_stats.py
-"""
 import json
 import math
 import statistics as st
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-PROC = ROOT / "data" / "processed"
+root = Path(__file__).resolve().parents[1]
+proc = root / "data" / "processed"
 
 
 def load(name):
-    with open(PROC / name, encoding="utf-8") as fh:
+    with open(proc / name, encoding="utf-8") as fh:
         return json.load(fh)
 
 
@@ -116,7 +109,7 @@ stats = {
     "networks": dict(sorted(networks.items(), key=lambda kv: -kv[1])[:6]),
 }
 
-out = ROOT / "docs" / "member2_stats.json"
+out = root / "docs" / "member2_stats.json"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(json.dumps(stats, indent=2), encoding="utf-8")
 print(json.dumps(stats, indent=2))

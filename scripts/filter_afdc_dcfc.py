@@ -2,24 +2,24 @@ from pathlib import Path
 import pandas as pd
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[1]
 
-INPUT_FILE = (
-    PROJECT_ROOT
+input_file = (
+    project_root
     / "data"
     / "raw"
     / "alt_fuel_stations_110526.csv"
 )
 
-OUTPUT_FILE = (
-    PROJECT_ROOT
+output_file = (
+    project_root
     / "data"
     / "processed"
     / "ca_public_open_dcfc.csv"
 )
 
 df = pd.read_csv(
-    INPUT_FILE,
+    input_file,
     low_memory=False,
     dtype={"ZIP": "string", "ID": "string"}
 )
@@ -68,7 +68,7 @@ shared_coordinates = filtered[
 )
 
 shared_coordinates.to_csv(
-    PROJECT_ROOT
+    project_root
     / "data"
     / "processed"
     / "dcfc_shared_coordinates_review.csv",
@@ -103,7 +103,7 @@ filtered = filtered.sort_values(
     by=["City", "Station Name", "ID"]
 ).reset_index(drop=True)
 
-OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+output_file.parent.mkdir(parents=True, exist_ok=True)
 
 filtered["EV DC Fast Count"] = (
     filtered["EV DC Fast Count"]
@@ -112,9 +112,9 @@ filtered["EV DC Fast Count"] = (
 )
 
 filtered.to_csv(
-    OUTPUT_FILE,
+    output_file,
     index=False
 )
 
-print(f"Saved to: {OUTPUT_FILE}")
+print(f"Saved to: {output_file}")
 

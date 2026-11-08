@@ -5,30 +5,30 @@ import geopandas as gpd
 import osmnx as ox
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[1]
 
-CITY_FILE = (
-    PROJECT_ROOT
+city_file = (
+    project_root
     / "data"
     / "processed"
     / "la_city_boundary.geojson"
 )
 
-CACHE_DIR = (
-    PROJECT_ROOT
+cache_dir = (
+    project_root
     / "data"
     / "cache"
     / "osmnx"
 )
 
-GRAPH_FILE = CACHE_DIR / "la_drive_10mi.graphml"
+graph_file = cache_dir / "la_drive_10mi.graphml"
 
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
+cache_dir.mkdir(parents=True, exist_ok=True)
 
 
 # Configure OSMnx downloads.
 ox.settings.use_cache = True
-ox.settings.cache_folder = CACHE_DIR / "http"
+ox.settings.cache_folder = cache_dir / "http"
 ox.settings.requests_timeout = 600
 ox.settings.requests_kwargs = {
     "verify": certifi.where()
@@ -40,7 +40,7 @@ ox.settings.overpass_url = (
 ox.settings.max_query_area_size = 500_000_000
 
 
-city = gpd.read_file(CITY_FILE)
+city = gpd.read_file(city_file)
 
 if city.crs is None:
     raise ValueError("Los Angeles city boundary has no CRS")
@@ -49,11 +49,11 @@ if city.crs is None:
 # Buffer in a projected CRS so 10 miles is measured correctly.
 city_utm = city.to_crs("EPSG:32611")
 
-BUFFER_METERS = 16093.44
+buffer_meters = 16093.44
 
 buffer_geometry_utm = (
     city_utm.geometry
-    .buffer(BUFFER_METERS)
+    .buffer(buffer_meters)
     .union_all()
 )
 
@@ -117,7 +117,7 @@ print(
 
 ox.io.save_graphml(
     graph,
-    filepath=GRAPH_FILE,
+    filepath=graph_file,
 )
 
-print(f"Saved road network to: {GRAPH_FILE}")
+print(f"Saved road network to: {graph_file}")

@@ -12,16 +12,16 @@ import ssl
 import certifi
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RAW_DIR = PROJECT_ROOT / "data" / "raw"
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+project_root = Path(__file__).resolve().parents[1]
+raw_dir = project_root / "data" / "raw"
+processed_dir = project_root / "data" / "processed"
 
-TRACT_FILE = PROCESSED_DIR / "la_census_tracts.geojson"
-RAW_OUTPUT = RAW_DIR / "acs_2024_la_county_tracts.csv"
-OUTPUT_FILE = PROCESSED_DIR / "la_census_tracts_acs.geojson"
+tract_file = processed_dir / "la_census_tracts.geojson"
+raw_output = raw_dir / "acs_2024_la_county_tracts.csv"
+output_file = processed_dir / "la_census_tracts_acs.geojson"
 
-RAW_DIR.mkdir(parents=True, exist_ok=True)
-PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+raw_dir.mkdir(parents=True, exist_ok=True)
+processed_dir.mkdir(parents=True, exist_ok=True)
 
 
 api_key = os.environ.get("CENSUS_API_KEY")
@@ -145,15 +145,15 @@ if acs["GEOID"].duplicated().any():
 
 # Preserve the downloaded tabular source.
 acs.to_csv(
-    RAW_OUTPUT,
+    raw_output,
     index=False,
 )
 
 print(f"LA County ACS tracts downloaded: {len(acs):,}")
-print(f"Saved raw ACS data: {RAW_OUTPUT}")
+print(f"Saved raw ACS data: {raw_output}")
 
 
-la_tracts = gpd.read_file(TRACT_FILE)
+la_tracts = gpd.read_file(tract_file)
 la_tracts["GEOID"] = la_tracts["GEOID"].astype(str)
 
 acs_columns = [
@@ -196,8 +196,8 @@ if unmatched > 0:
     )
 
 merged.to_file(
-    OUTPUT_FILE,
+    output_file,
     driver="GeoJSON",
 )
 
-print(f"Saved enriched tracts: {OUTPUT_FILE}")
+print(f"Saved enriched tracts: {output_file}")

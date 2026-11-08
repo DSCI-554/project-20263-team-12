@@ -7,68 +7,68 @@ import pandas as pd
 from shapely.geometry import LineString
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[1]
 
-GRAPH_FILE = (
-    PROJECT_ROOT
+graph_file = (
+    project_root
     / "data"
     / "cache"
     / "osmnx"
     / "la_drive_10mi.graphml"
 )
 
-ORIGIN_FILE = (
-    PROJECT_ROOT
+origin_file = (
+    project_root
     / "data"
     / "processed"
     / "la_tract_origins_snapped.geojson"
 )
 
-STATION_FILE = (
-    PROJECT_ROOT
+station_file = (
+    project_root
     / "data"
     / "processed"
     / "la_dcfc_stations_snapped.geojson"
 )
 
-TRACT_FILE = (
-    PROJECT_ROOT
+tract_file = (
+    project_root
     / "data"
     / "processed"
     / "la_census_tracts_acs.geojson"
 )
 
-TRACT_OUTPUT = (
-    PROJECT_ROOT
+tract_output = (
+    project_root
     / "data"
     / "processed"
     / "la_census_tracts_access.geojson"
 )
 
-ORIGIN_OUTPUT = (
-    PROJECT_ROOT
+origin_output = (
+    project_root
     / "data"
     / "processed"
     / "la_tract_access_results.geojson"
 )
 
-ROUTE_OUTPUT = (
-    PROJECT_ROOT
+route_output = (
+    project_root
     / "data"
     / "processed"
     / "la_tract_nearest_dcfc_routes.geojson"
 )
 
 
-THRESHOLD_MINUTES = 15
+threshold_minutes = 15
 
 
 print("Loading road network...")
-graph = ox.io.load_graphml(GRAPH_FILE)
+graph = ox.io.load_graphml(graph_file)
 
-origins = gpd.read_file(ORIGIN_FILE)
-stations = gpd.read_file(STATION_FILE)
-tracts = gpd.read_file(TRACT_FILE)
+origins = gpd.read_file(origin_file)
+stations = gpd.read_file(station_file)
+tracts = gpd.read_file(tract_file)
 
 
 origins["road_node"] = (
@@ -194,7 +194,7 @@ for row in origins.itertuples(index=False):
             ),
             "reachable_15min": (
                 travel_time_min
-                <= THRESHOLD_MINUTES
+                <= threshold_minutes
             ),
             "nearest_station_id": str(
                 station["ID"]
@@ -230,7 +230,7 @@ for row in origins.itertuples(index=False):
                 ),
                 "reachable_15min": (
                     travel_time_min
-                    <= THRESHOLD_MINUTES
+                    <= threshold_minutes
                 ),
                 "nearest_station_id": str(
                     station["ID"]
@@ -266,17 +266,17 @@ routes = gpd.GeoDataFrame(
 
 
 origins_access.to_file(
-    ORIGIN_OUTPUT,
+    origin_output,
     driver="GeoJSON",
 )
 
 tracts_access.to_file(
-    TRACT_OUTPUT,
+    tract_output,
     driver="GeoJSON",
 )
 
 routes.to_file(
-    ROUTE_OUTPUT,
+    route_output,
     driver="GeoJSON",
 )
 
@@ -337,6 +337,6 @@ print(
 )
 
 print("\nSaved:")
-print(ORIGIN_OUTPUT)
-print(TRACT_OUTPUT)
-print(ROUTE_OUTPUT)
+print(origin_output)
+print(tract_output)
+print(route_output)
