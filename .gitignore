@@ -6,6 +6,15 @@ dist/
 
 # generated web assets (npm run copy-data recreates these from data/processed)
 public/data/
+data/raw/
+data/processed/*
+!data/processed/la_census_tracts_access_metrics.geojson
+!data/processed/la_dcfc_stations_snapped.geojson
+!data/processed/la_tract_nearest_dcfc_routes.geojson
+!data/processed/station_catchments_15min.json
+!data/processed/la_city_boundary.geojson
+!data/processed/la_tract_renter_supply.json
+!data/processed/primary_summary.json
 
 # python
 .venv/
@@ -18,3 +27,4 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
