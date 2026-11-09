@@ -3,6 +3,19 @@
 Public DC fast-charging need, shared supply and driving reachability in the City of Los Angeles.
 The React application lives at the repository root and uses Bootstrap, deck.gl and MapLibre.
 
+Public demonstration: [ChargeReach LA](https://dsci-554.github.io/project-20263-team-12/)
+
+## Repository data policy
+
+Raw or downloaded source data is not stored in Git. The following paths are intentionally ignored:
+
+- `data/raw/`: AFDC, Census TIGER/Line, ACS and CEC source downloads
+- `data/cache/`: the OSMnx HTTP cache and downloaded road-network GraphML
+- `public/data/`: generated browser assets copied from the approved processed-data allowlist
+- `dist/`: generated production build
+
+The repository keeps only the seven derived files that the deployed application loads. This keeps clones and deployments smaller while preserving a reproducible frontend build. Source provenance, download dates, filters and limitations are documented in [data/metadata.md](data/metadata.md).
+
 ## Run locally
 
 Use the latest Node.js LTS (`nvm install && nvm use`, if nvm is installed).
@@ -21,15 +34,87 @@ npm run check        # copy assets, validate both datasets, build production out
 npm run preview      # serve dist at the printed repository-subpath URL
 ```
 
+## Rebuild the analysis data
+
+Rebuilding the analysis is optional for frontend development because the seven web-facing derived files are committed under `data/processed/`. To reproduce the analysis from source data, first create the local Python environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### Obtain source data
+
+Create `data/raw/` locally. It is ignored by Git and must remain untracked.
+
+| Source data | Official source | Retrieval method | Local location |
+| --- | --- | --- | --- |
+| AFDC Alternative Fuel Stations | [AFDC Data Downloads](https://afdc.energy.gov/data_download) | Manual CSV download using the filters below | `data/raw/alt_fuel_stations_110526.csv` |
+| 2024 TIGER/Line California places | [Download ZIP](https://www2.census.gov/geo/tiger/TIGER2024/PLACE/tl_2024_06_place.zip) | Manual download and extraction | `data/raw/tl_2024_06_place/` |
+| 2024 TIGER/Line California tracts | [Download ZIP](https://www2.census.gov/geo/tiger/TIGER2024/TRACT/tl_2024_06_tract.zip) | Manual download and extraction | `data/raw/tl_2024_06_tract/` |
+| 2024 ACS 5-Year Estimates | [Census API dataset](https://api.census.gov/data/2024/acs/acs5.html) | Automatic download by `fetch_acs_tract_data.py` | `data/raw/acs_2024_la_county_tracts.csv` |
+| OpenStreetMap road network | [OpenStreetMap](https://www.openstreetmap.org/) | Automatic download through OSMnx and Overpass | `data/cache/osmnx/` |
+| CEC Electric Vehicle Chargers | [CEC ZEV Statistics](https://www.energy.ca.gov/zevstats) and [data files](https://www.energy.ca.gov/files/zev-and-infrastructure-stats-data) | Manual XLSX download; context and validation only | `data/raw/EV_Chargers_Last_updated_10-15-2026_ada.xlsx` |
+
+For the AFDC download, select these options before exporting the CSV:
+
+- Timeframe: **Current**
+- Fuel type: **Electric**
+- Station access: **Public**
+- Station status: **Open**
+- Country: **United States**
+- State: **CA - California**
+- File format: **CSV**
+
+The AFDC file used for the current results was downloaded on November 4, 2026 Pacific Time, and the website-generated snapshot was dated November 5, 2026. Preserve the filename expected by `scripts/filter_afdc_dcfc.py`, or update the script path deliberately when using a newer snapshot.
+
+Download and extract the two TIGER/Line ZIP files so these shapefiles exist:
+
+```text
+data/raw/tl_2024_06_place/tl_2024_06_place.shp
+data/raw/tl_2024_06_tract/tl_2024_06_tract.shp
+```
+
+`fetch_acs_tract_data.py` downloads Los Angeles County tract records directly from the 2024 ACS 5-Year API. Set a Census API key before running it:
+
+```bash
+export CENSUS_API_KEY="your-key"
+```
+
+`download_osm_network.py` downloads the driving network for the City of Los Angeles 10-mile buffer and caches it under `data/cache/osmnx/`. The first request can take several minutes. The CEC workbook is not merged with AFDC and is not used for routing, so it is not required to rebuild the app.
+Source-specific dates, fields, filters and limitations are preserved in
+[data/metadata.md](data/metadata.md).
+
+### Run the processing pipeline
+
+Run the scripts from the repository root in this order:
+
+```bash
+python scripts/filter_afdc_dcfc.py
+python scripts/prepare_la_geography.py
+python scripts/fetch_acs_tract_data.py
+python scripts/create_tract_origins.py
+python scripts/download_osm_network.py
+python scripts/snap_points_to_network.py
+python scripts/compute_dcfc_reachability.py
+python scripts/compute_accessible_dcfc_supply.py
+python scripts/compute_renter_supply_2sfca.py
+```
+
+After rebuilding the processed data, validate the complete frontend bundle:
+
+```bash
+npm run check
+```
+
 ## Pages and usage
 
 - **Reachability map** (`#reachability`, default): Member 2’s interactive tract choropleth,
   metric legend, capacity-sized station points, nearest-station routes, station catchments,
-  layer switches and linked comparison chart. Click a tract for its route or a station for its
-  catchment; reset selection and view with the existing controls. All routes remain off by default.
-- **Need vs. supply** (`#need-supply`): Member 3’s actual Figma frame exported at 2× resolution,
-  embedded as a clearly labelled static design preview for pre-submission. Its internal controls
-  are not implemented. Click the image for full resolution or follow the original Figma link.
+  layer switches and linked comparison chart. Click a tract for its route or a station for its catchment; reset selection and view with the existing controls. All routes remain off by default.
+- **Need vs. supply** (`#need-supply`): Member 3’s actual Figma frame exported at 2× resolution, embedded as a clearly labelled static design preview for pre-submission. Its internal controls are not implemented. Click the image for full resolution or follow the original Figma link.
 - Navigation uses URL hashes so direct links, refresh, back and forward work on GitHub Pages.
   Switching pages preserves map state. Data & method opens the shared explanation.
 
@@ -45,12 +130,12 @@ npm run preview      # serve dist at the printed repository-subpath URL
 | `la_tract_renter_supply.json` | Member 3’s 2SFCA data, preserved for future implementation |
 | `primary_summary.json` | Member 3’s computed summary |
 
-The two missing route geometries correspond to origins snapped to a station node with zero network
-travel time. Origins are internal representative points, not population-weighted centroids.
-All 1,108 tracts reach a station within 15 minutes, but reachable capacity varies. Travel times
-are estimated free-flow driving times, with no queues, outages or live traffic. Reachable ports
-must not be summed across tracts. 2SFCA uses only LA renter households as demand and can overstate
-supply near the study boundary. See [data metadata](data/metadata.md) for provenance and limitations.
+The two missing route geometries correspond to origins snapped to a station node with zero network travel time. Origins are internal representative points, not population-weighted centroids.
+All 1,108 tracts reach a station within 15 minutes, but reachable capacity varies. Travel times are estimated free-flow driving times, with no queues, outages or live traffic. Reachable ports must not be summed across tracts. 2SFCA uses only LA renter households as demand and can overstate supply near the study boundary. See [data metadata](data/metadata.md) for provenance and limitations.
+
+## Web-data optimization
+
+The browser does not download the raw CSV, Excel, shapefile or GraphML inputs and does not run routing on page load. Python preprocessing computes the nearest-station routes, 5/10/15-minute station and port measures, station catchments and 2SFCA measures before deployment. The build-time allowlist in `scripts/copy_web_data.mjs` copies only the seven files listed above into the ignored `public/data/` directory. The validation scripts check record counts, join keys and expected summary statistics before Vite creates the production bundle. Intermediate analysis outputs remain local and are ignored unless they are part of the web-facing allowlist.
 
 ## Structure and integration ownership
 
@@ -67,35 +152,12 @@ scripts/validate_*_data.mjs     Reachability targets and primary-data join valid
 .github/workflows/deploy.yml    CI checks and GitHub Pages deployment
 ```
 
-The integration branch combines `member2-reachability-map` and `member3-primary`. Their method,
-results and design notes remain in `README_MEMBER2.md` and `docs/member3/README_MEMBER3.md`.
-MapLibre 6 uses an explicit Vite worker URL; scoped deck.gl dependencies avoid unused loaders.
+The integration branch combines `member2-reachability-map` and `member3-primary`. Their method, results and design notes remain in `README_MEMBER2.md` and `docs/member3/README_MEMBER3.md`. MapLibre 6 uses an explicit Vite worker URL; scoped deck.gl dependencies avoid unused loaders.
 
 ## GitHub Pages deployment
 
-1. In the repository’s **Settings → Pages**, select **GitHub Actions** as the build source.
-2. Push `member4-integration` and open a PR into `main`. Its build validates both data exports and
-   produces the repository-subpath bundle without changing the public website.
-3. Merge the reviewed integration into `main`. The same workflow publishes the build.
-4. Confirm the deployment succeeds in Actions and open the URL returned by the deployment.
-
-Public demonstration: [ChargeReach LA](https://dsci-554.github.io/project-20263-team-12/).
 Deployment has been verified on GitHub Pages. Every data/design URL uses
-`import.meta.env.BASE_URL`; the workflow supplies the repository name. For another hosting root,
-set `VITE_BASE=/` when building. No deployment token belongs in source control.
+`import.meta.env.BASE_URL`; the workflow supplies the repository name. For another hosting root, set `VITE_BASE=/` when building. No deployment token belongs in source control.
 
 Workflow configuration follows [Vite’s GitHub Pages guidance](https://vite.dev/guide/static-deploy).
 Map integration follows [react-map-gl’s MapLibre instructions](https://visgl.github.io/react-map-gl/docs/get-started).
-
-## Design provenance
-
-Original: [Member 3’s Need vs. supply frame](https://www.figma.com/design/l6pUPGYp7gmgnmVtHfBrcu/ChargeReach-LA?node-id=3-2).
-`public/design/primary-challenge.png` is the original PNG exported at 2× (3200×1900), not a recreated
-mockup. Re-export this frame to update the preview. The image is illustrative; the primary page
-remains a Figma placeholder until the team implements those interactions.
-
-## Remaining student-authored artifacts
-
-The paper, presentation, recorded video/narration, personal contribution entries and submission
-links still need to be completed by the students. The verified demonstration URL is filled in
-`SUBMISSION.md`; contribution entries and the other artifact links remain for students to complete. This README documents software setup and integration, not submission prose.
