@@ -14,10 +14,10 @@
 ## ARTIFACTS
 
 Make sure the links are accessible.
-- [Paper PDF](paper.pdf) (replace the placeholder `paper.pdf` in this repository with the PDF of your paper, keeping the file name) and [Paper Overleaf URL](<overleaf-article-url>)
+- [Paper PDF](paper.pdf) and [Paper Overleaf URL](https://www.overleaf.com/project/6aefcd0a5d4ccedd239dee45/share#4d173303fd7fbae11636b77239bfa2628adb6523c1a9982c)
 - [Demonstration URL](https://dsci-554.github.io/project-20263-team-12/)
 - [YouTube video Link](<youtube-video-url>)
-- [Presentation URL](<presentation-pdf-url>)
+- [Presentation URL](https://docs.google.com/presentation/d/11O_AA8FMqopbz32XgUb-9sv74hR1oPIoVG7lEB527Zc/edit?usp=sharing)
 
 ## TEAM CONTRIBUTIONS
 
@@ -25,7 +25,7 @@ Each team member writes their own entry, in their own words, in 250 characters o
 
 Be careful not to break the formatting: keep each bold label as is and leave a space after the closing `**` before your text (e.g., `**Paper:** I wrote the Related Work section...`), keep the blank lines between entries, and check the preview before you commit.
 
-### member-name
+### TienChing(Jeremy) Hsieh
 
 **Paper:**
 
@@ -35,7 +35,7 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Presentation:**
 
-### member-name
+### Guanda(Justin) Chen
 
 **Paper:**
 
@@ -45,9 +45,9 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Presentation:**
 
-### member-name
+### Huabei Weng
 
-**Paper:**
+**Paper:** Contributed in Data and Study Area, Reachability Method and limitations in the Conclusion section.
 
 **Demonstration:**
 
@@ -55,7 +55,7 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Presentation:**
 
-### member-name
+### Jingwen Wang
 
 **Paper:**
 
