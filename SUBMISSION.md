@@ -39,7 +39,7 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Paper:** I wrote the Abstract, Introduction, and Conclusion for the paper.
 
-**Demonstration:** I was responsible for deployment. I configured the Vite build so that every data URL resolves under the GitHub Pages sub-path, set up the GitHub Actions workflow that builds and publishes the site, and verified that the live version loads all data files and behaves the same as the local build.
+**Demonstration:** I configured Vite data URLs for the GitHub Pages sub-path, set up GitHub Actions to build and publish the site, and verified that the live version loads all data files and behaves the same as the local build.
 
 **YouTube video:** I recorded the motivation part.
 
