@@ -47,13 +47,13 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 ### Huabei Weng
 
-**Paper:** Contributed in Data and Study Area, Reachability Method and limitations in the Conclusion section.
+**Paper:** I wrote the Data section, Reachability Method section and limitations in the Conclusion section.
 
-**Demonstration:**
+**Demonstration:** I filtered and cleaned the AFDC data and merged the Census and ACS datasets. I also wrote scripts to download data from the OSM road network.
 
 **YouTube video:**
 
-**Presentation:**
+**Presentation:** I made Data and Study Area slide and Reachability Method slide.
 
 ### Jingwen Wang
 
