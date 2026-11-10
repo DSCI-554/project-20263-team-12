@@ -31,7 +31,7 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Demonstration:** Explained the interactive features, user interactions, and map layer functionalities.  
 
-**YouTube video:** Assisted in preparing the demonstration video by organizing the project workflow and highlighting key features and findings.  
+**YouTube video:** Demonstrated the interactive map, explained the different visualization layers, and showcased how users can explore charging station accessibility. 
 
 **Presentation:**  Presented the project methodology, reachability analysis, and key findings, explaining how the visualization helps users understand access to public fast-charging infrastructure. 
 
