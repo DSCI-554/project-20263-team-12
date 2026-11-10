@@ -57,10 +57,10 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 ### Jingwen Wang
 
-**Paper:** I wrote the Related Work section and the Primary Visualization Results subsection (2SFCA method, quintile table, Figma figure), and condensed the full paper to five pages, adding the data summary table.
+**Paper:** I wrote the Related Work section and the Primary Visualization Results subsection, and condensed the full paper to five pages, adding the data summary table.
 
-**Demonstration:** I defined the primary challenge, designed the Need vs. supply page in Figma, and computed shared DC fast-charging supply per 1,000 renter households (2SFCA) for all 1,108 tracts (scripts/compute_renter_supply_2sfca.py).
+**Demonstration:** I defined the primary challenge, designed the Need vs. supply page in Figma, and computed shared DC fast-charging supply per 1,000 renter households for all 1,108 tracts.
 
-**YouTube video:** I narrated the segment on the Need vs. supply page: the primary challenge, how to read the bivariate legend, why raw charger counts mislead, and the ranked list of priority tracts.
+**YouTube video:** I explained the segment on the Need vs. supply page: the primary challenge, how to read the bivariate legend.
 
 **Presentation:** I made the Motivation and Audience, Two Visualization Challenges, and Primary Result: Need vs. Supply slides.
