@@ -37,13 +37,13 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 ### Guanda(Justin) Chen
 
-**Paper:**
+**Paper:** I wrote the Abstract, Introduction, and Conclusion for the paper.
 
-**Demonstration:**
+**Demonstration:** I was responsible for deployment. I configured the Vite build so that every data URL resolves under the GitHub Pages sub-path, set up the GitHub Actions workflow that builds and publishes the site, and verified that the live version loads all data files and behaves the same as the local build.
 
-**YouTube video:**
+**YouTube video:** I recorded the motivation part.
 
-**Presentation:**
+**Presentation:** I presented the introduction and the motivation part.
 
 ### Huabei Weng
 
@@ -57,10 +57,10 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 ### Jingwen Wang
 
-**Paper:** I wrote the Abstract, Introduction, and Conclusion for the paper.
+**Paper:**
 
-**Demonstration:** I was responsible for deployment. I configured the Vite build so that every data URL resolves under the GitHub Pages sub-path, set up the GitHub Actions workflow that builds and publishes the site, and verified that the live version loads all data files and behaves the same as the local build.
+**Demonstration:**
 
-**YouTube video:** I recorded the motivation part.
+**YouTube video:**
 
-**Presentation:** I presented the introduction and the motivation part.
+**Presentation:**
