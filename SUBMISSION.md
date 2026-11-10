@@ -47,13 +47,13 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 ### Huabei Weng
 
-**Paper:** I wrote the Data section, Reachability Method section, and the limitations in the Conclusion section.
+**Paper:** I wrote the Data and Reachability Method sections and contributed the limitations in the Conclusion.
 
-**Demonstration:** I filtered and cleaned the AFDC data and merged the Census and ACS datasets. I also wrote scripts to download data from the OSM road network.
+**Demonstration:** I cleaned the AFDC data, joined Census and ACS tract data, and developed scripts to download the OSM driving network and compute reachability metrics.
 
-**YouTube video:** I narrated the study area and reachability method in the demo.
+**YouTube video:** I narrated the study area and reachability method portion of the demo video.
 
-**Presentation:** I made the Data and Study Area slide and Reachability Method slide.
+**Presentation:** I created the Data and Study Area and Reachability Method slides.
 
 ### Jingwen Wang
 
