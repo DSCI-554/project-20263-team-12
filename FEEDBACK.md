@@ -2,11 +2,11 @@
 
 🌟 Excellent work — outstanding job overall!
 
-**Raw Score:** 91
+**Raw Score:** 90
 
-**Competitive Adjustment:** +9
+**Competitive Adjustment:** +7.5
 
-**Final Adjusted Score:** 100
+**Final Adjusted Score:** 97.5
 
 ---
 
