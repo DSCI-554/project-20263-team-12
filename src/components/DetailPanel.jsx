@@ -1,4 +1,4 @@
-import { colorCss, fmtInt, fmtMi, fmtMin, fmtPct, formatValue } from '../lib/metrics';
+import { colorCss, fmtInt, fmtMi, fmtMin, fmtPct, formatValue, METRICS } from '../lib/metrics';
 
 function Row({ label, value, strong }) {
   return (
@@ -9,9 +9,14 @@ function Row({ label, value, strong }) {
   );
 }
 
-export default function DetailPanel({ tract, blockGroup, station, catchment, metric, medians, totalTracts, onClear }) {
+function routePercent(distance, total) {
+  if (!total) return '0%';
+  return `${Math.round((distance / total) * 100)}%`;
+}
+
+export default function DetailPanel({ tract, blockGroup, station, route, catchment, metric, medians, totalTracts, onClear }) {
   if (station) {
-    const tractCount = catchment ? catchment.tractSet.size : 0;
+    const tractCount = catchment ? catchment.blockGroupSet.size : 0;
     const share = totalTracts ? Math.round((tractCount / totalTracts) * 100) : 0;
     const p = station.properties;
     return (
@@ -22,26 +27,51 @@ export default function DetailPanel({ tract, blockGroup, station, catchment, met
           {p['Street Address']}
           {p.City ? `, ${p.City}` : ''}
         </div>
-        <Row label="DC fast ports" value={fmtInt(p['EV DC Fast Count'])} strong />
+        <Row label="Reported DC fast ports" value={fmtInt(p['EV DC Fast Count'])} strong />
         <Row label="Network" value={p['EV Network'] ?? '—'} />
         <Row label="Connectors" value={p['EV Connector Types'] ?? '—'} />
         <Row label="Access hours" value={p['Access Days Time'] ?? 'Not reported'} />
         <Row label="Reported price" value={p['EV Pricing'] ?? 'Not reported'} />
+        <p className="cr-detail-note">AFDC-reported pricing; not a live quote. Rates may vary by time, membership, or charging network.</p>
         <Row label="Last confirmed" value={(p['Date Last Confirmed'] ?? '').slice(0, 10) || '—'} />
+
+        {route ? (
+          <>
+            <div className="cr-detail-section">Selected route</div>
+            <Row label="Estimated drive time" value={fmtMin(route.properties.travel_time_min)} strong />
+            <Row label="Route distance" value={fmtMi(route.properties.distance_mi)} />
+            <Row
+              label="Freeway"
+              value={`${fmtMi(route.properties.freeway_distance_mi)} (${routePercent(route.properties.freeway_distance_mi, route.properties.distance_mi)})`}
+            />
+            <Row
+              label="Major roads"
+              value={`${fmtMi(route.properties.major_distance_mi)} (${routePercent(route.properties.major_distance_mi, route.properties.distance_mi)})`}
+            />
+            <Row
+              label="Local streets"
+              value={`${fmtMi(route.properties.local_distance_mi)} (${routePercent(route.properties.local_distance_mi, route.properties.distance_mi)})`}
+            />
+            <Row
+              label="Freeway used"
+              value={route.properties.freeway_refs?.length ? route.properties.freeway_refs.join(', ') : 'None'}
+            />
+          </>
+        ) : null}
 
         <div className="cr-detail-section">15-minute catchment</div>
         {tractCount > 0 ? (
           <>
-            <Row label="LA tracts served" value={`${fmtInt(tractCount)} of ${fmtInt(totalTracts)} (${share}%)`} strong />
+            <Row label="LA block groups served" value={`${fmtInt(tractCount)} of ${fmtInt(totalTracts)} (${share}%)`} strong />
             <p className="cr-detail-note">
-              A catchment is every tract that can reach this station within a 15-minute drive, so it is not a
+              A catchment is every block group that can reach this station within a 15-minute drive, so it is not a
               neighbourhood ring: free-flow speeds put 5–15 miles of road inside 15 minutes, catchments overlap
-              heavily, and highways pull in tracts that are nowhere near the station.
+              heavily, and highways pull in areas that are nowhere near the station.
             </p>
           </>
         ) : (
           <div className="alert alert-warning py-2 px-2 cr-alert">
-            No City of Los Angeles tract reaches this station within 15 minutes. It sits near the outer edge of
+            No populated City of Los Angeles block group reaches this station within 15 minutes. It sits near the outer edge of
             the 10-mile study buffer, so the empty catchment is expected rather than an error.
           </div>
         )}
@@ -60,9 +90,9 @@ export default function DetailPanel({ tract, blockGroup, station, catchment, met
     return (
       <div className="cr-detail">
         <div className="cr-detail-kicker">Selected block group</div>
-        <h6 className="cr-detail-title">{p.NAMELSAD}</h6>
+        <h6 className="cr-detail-title">{p.location_label ?? p.NAMELSAD}</h6>
         <div className="cr-detail-sub">
-          GEOID {p.GEOID} · <span className="cr-synthetic-badge">Synthetic</span>
+          {p.block_group_label ?? p.NAMELSAD}<br />GEOID {p.GEOID}
         </div>
 
         <div className="cr-metric-hero">
@@ -73,16 +103,32 @@ export default function DetailPanel({ tract, blockGroup, station, catchment, met
           </div>
         </div>
 
-        <div className="cr-detail-section">Nearest DCFC (estimated)</div>
+        <div className="cr-detail-section">Nearest reported public DCFC</div>
         <Row label="Station" value={p.nearest_station_name ?? 'None'} />
         <Row label="Drive time" value={fmtMin(p.travel_time_min)} strong />
-        <Row label="Straight-line distance" value={fmtMi(p.route_distance_mi)} />
+        <Row label="Route distance" value={fmtMi(p.route_distance_mi)} />
 
         <div className="cr-detail-section">Reachable supply</div>
         <Row label="Stations ≤5 min" value={fmtInt(p.stations_5min)} />
         <Row label="Ports ≤5 min" value={fmtInt(p.ports_5min)} />
         <Row label="Stations ≤10 min" value={fmtInt(p.stations_10min)} />
         <Row label="Ports ≤15 min" value={fmtInt(p.ports_15min)} strong />
+
+        <div className="cr-detail-section">Primary analysis</div>
+        <Row label="Renter households" value={fmtInt(p.renter_occupied_units)} />
+        <Row
+          label="2SFCA shared supply"
+          value={p.shared_supply_ports_per_1k_renter_hh == null
+            ? 'No data'
+            : `${Number(p.shared_supply_ports_per_1k_renter_hh).toFixed(2)} ports / 1,000 renter HH`}
+          strong
+        />
+        <Row
+          label="Priority class"
+          value={p.priority_gap
+            ? 'High need · low supply'
+            : formatValue(METRICS.need_supply_class, p.need_supply_class)}
+        />
 
         <div className="cr-detail-section">Demand context</div>
         <Row label="Population" value={fmtInt(p.population)} />
@@ -95,9 +141,9 @@ export default function DetailPanel({ tract, blockGroup, station, catchment, met
           value={`${fmtPct(p.multifamily_5plus_percent)} (${mfDelta >= 0 ? '+' : ''}${mfDelta.toFixed(1)} pts vs city)`}
         />
         <p className="cr-detail-note">
-          Derived by subdividing Census Tract 2134.01 into eight synthetic block groups and apportioning the
-          tract's ACS counts by area, with disclosed small variation. Drive times use a straight-line
-          minutes-per-mile model calibrated to the tract's routed time, not OSM routing.
+          The origin is located in a populated 2020 Census block inside this block group and snapped to the
+          nearest drivable OSM node. Travel time is an estimated free-flow network time; reported ports are
+          installed capacity rather than live availability.
         </p>
         <button type="button" className="btn btn-sm btn-outline-light w-100 mt-2" onClick={onClear}>
           Clear selection
@@ -162,8 +208,8 @@ export default function DetailPanel({ tract, blockGroup, station, catchment, met
       <div className="cr-detail-kicker">Nothing selected</div>
       <p>
         Click a block group to pick a residential origin and list nearby DCFC options. Click a pink station dot
-        to highlight every tract inside its 15-minute catchment. Block groups exist for Tract 2134.01; other
-        tracts keep their original tract detail.
+        to highlight every populated block group inside its 15-minute catchment. Travel times are estimated
+        free-flow network times and reported port counts are not live availability.
       </p>
       <ul className="cr-empty-list">
         <li>Choropleth: {metric.label.toLowerCase()}</li>

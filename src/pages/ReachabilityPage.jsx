@@ -4,16 +4,15 @@ import ComparisonChart from '../components/ComparisonChart';
 import DetailPanel from '../components/DetailPanel';
 import MapView from '../components/MapView';
 import NearbyPanel from '../components/NearbyPanel';
-import { loadReachabilityData } from '../lib/data';
+import { loadBlockGroupRoutes, loadReachabilityData } from '../lib/data';
 import { DEFAULT_METRIC, METRICS } from '../lib/metrics';
 import {
   allConnectorTokens,
   buildNearbyOptions,
-  countWithin,
 } from '../lib/stations';
 
 const INITIAL_LAYERS = {
-  tracts: true,
+  tracts: false,
   blockGroups: true,
   stations: true,
   routes: true,
@@ -26,7 +25,6 @@ export const INITIAL_FILTERS = {
   minPorts: 0,
   connector: 'any',
   open24: false,
-  pricingOnly: false,
 };
 
 function median(values) {
@@ -45,6 +43,7 @@ export default function ReachabilityPage() {
   const [selectedGEOID, setSelectedGEOID] = useState(null);
   const [selectedBlockGroupId, setSelectedBlockGroupId] = useState(null);
   const [selectedStationId, setSelectedStationId] = useState(null);
+  const [blockGroupRoutes, setBlockGroupRoutes] = useState([]);
   const [brushGeoids, setBrushGeoids] = useState(() => new Set());
   const [sort, setSort] = useState('nearest');
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -59,11 +58,24 @@ export default function ReachabilityPage() {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    if (!selectedBlockGroupId) {
+      setBlockGroupRoutes([]);
+      return () => { alive = false; };
+    }
+    setBlockGroupRoutes([]);
+    loadBlockGroupRoutes(selectedBlockGroupId)
+      .then((routes) => alive && setBlockGroupRoutes(routes))
+      .catch(() => alive && setBlockGroupRoutes([]));
+    return () => { alive = false; };
+  }, [selectedBlockGroupId]);
+
   const metric = METRICS[metricId];
 
   const medians = useMemo(() => {
     if (!data) return { renter: 0, multifamily: 0 };
-    const props = data.tracts.features.map((f) => f.properties);
+    const props = data.blockGroups.features.map((f) => f.properties);
     return {
       renter: median(props.map((p) => p.renter_percent)),
       multifamily: median(props.map((p) => p.multifamily_5plus_percent)),
@@ -75,6 +87,9 @@ export default function ReachabilityPage() {
     ? data.blockGroupByGeoid.get(String(selectedBlockGroupId))
     : null;
   const selectedStation = data && selectedStationId ? data.stationById.get(String(selectedStationId)) : null;
+  const selectedCandidateRoute = selectedStationId
+    ? blockGroupRoutes.find((route) => String(route.properties.station_id) === String(selectedStationId)) ?? null
+    : null;
   const catchment = data && selectedStationId ? data.catchmentByStation.get(String(selectedStationId)) : null;
 
   const blockGroupOptions = useMemo(() => {
@@ -200,6 +215,7 @@ export default function ReachabilityPage() {
           selectedBlockGroupId={selectedBlockGroupId}
           selectedStationId={selectedStationId}
           candidateStationIds={candidateStationIds}
+          blockGroupRoutes={blockGroupRoutes}
           brushGeoids={brushGeoids}
           onSelectTract={handleSelectTract}
           onSelectBlockGroup={handleSelectBlockGroup}
@@ -213,7 +229,6 @@ export default function ReachabilityPage() {
           <NearbyPanel
             blockGroup={selectedBlockGroup}
             rows={nearbyRows}
-            optionsCount={countWithin(blockGroupOptions, filters.maxTravel)}
             filters={filters}
             onFiltersChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
             sort={sort}
@@ -229,16 +244,17 @@ export default function ReachabilityPage() {
           tract={selectedTract}
           blockGroup={selectedBlockGroup}
           station={selectedStation}
+          route={selectedCandidateRoute}
           catchment={catchment}
           metric={metric}
           medians={medians}
-          totalTracts={data.summary.tracts}
+          totalTracts={data.summary.blockGroups}
           onClear={handleReset}
         />
         <ComparisonChart
-          features={data.tracts.features}
-          selectedGEOID={selectedGEOID}
-          onSelectTract={handleSelectTract}
+          features={data.blockGroups.features}
+          selectedGEOID={selectedBlockGroupId}
+          onSelectTract={handleSelectBlockGroup}
           brushGeoids={brushGeoids}
           onBrushChange={setBrushGeoids}
           onClearBrush={() => setBrushGeoids(new Set())}

@@ -4,12 +4,25 @@ export const FILES = {
   tracts: 'la_census_tracts_access_metrics.geojson',
   blockGroups: 'la_block_groups.geojson',
   blockGroupOptions: 'la_block_group_station_options.json',
-  blockGroupRoutes: 'la_block_group_routes.geojson',
   stations: 'la_dcfc_stations_snapped.geojson',
   routes: 'la_tract_nearest_dcfc_routes.geojson',
   catchments: 'station_catchments_15min.json',
   boundary: 'la_city_boundary.geojson',
 };
+
+const routeShardCache = new Map();
+
+export async function loadBlockGroupRoutes(geoid) {
+  const shard = Number(geoid) % 32;
+  if (!routeShardCache.has(shard)) {
+    const file = `la_block_group_routes_${String(shard).padStart(2, '0')}.geojson`;
+    routeShardCache.set(shard, getJson(file));
+  }
+  const collection = await routeShardCache.get(shard);
+  return collection.features
+    .filter((feature) => String(feature.properties.block_group) === String(geoid))
+    .sort((a, b) => a.properties.rank - b.properties.rank);
+}
 
 export const dataUrl = (file) => `${BASE}data/${file}`;
 
@@ -37,14 +50,6 @@ export async function loadReachabilityData(onProgress = () => {}) {
     routesByGeoid.set(String(f.properties.GEOID), f);
   });
 
-  const catchmentByStation = new Map();
-  Object.entries(data.catchments).forEach(([id, entry]) => {
-    catchmentByStation.set(String(id), {
-      ...entry,
-      tractSet: new Set((entry.tract_geoids ?? []).map(String)),
-    });
-  });
-
   const stationById = new Map();
   data.stations.features.forEach((f) => {
     stationById.set(String(f.properties.ID), f);
@@ -60,19 +65,20 @@ export async function loadReachabilityData(onProgress = () => {}) {
     blockGroupByGeoid.set(String(f.properties.GEOID), f);
   });
 
+  const catchmentByStation = new Map();
+  Object.entries(data.catchments.by_station ?? {}).forEach(([id, entry]) => {
+    const blockGroupSet = new Set(
+      (entry.block_group_indices ?? [])
+        .map((index) => data.blockGroups.features[index]?.properties?.GEOID)
+        .filter(Boolean)
+        .map(String),
+    );
+    catchmentByStation.set(String(id), { ...entry, blockGroupSet });
+  });
+
   const optionsByBlockGroup = new Map();
   Object.entries(data.blockGroupOptions.by_block_group ?? {}).forEach(([geoid, list]) => {
     optionsByBlockGroup.set(String(geoid), list);
-  });
-
-  const blockGroupRoutesByGeoid = new Map();
-  data.blockGroupRoutes.features.forEach((feature) => {
-    const geoid = String(feature.properties.block_group);
-    if (!blockGroupRoutesByGeoid.has(geoid)) blockGroupRoutesByGeoid.set(geoid, []);
-    blockGroupRoutesByGeoid.get(geoid).push(feature);
-  });
-  blockGroupRoutesByGeoid.forEach((list) => {
-    list.sort((a, b) => a.properties.travel_time_min - b.properties.travel_time_min);
   });
 
   return {
@@ -83,7 +89,6 @@ export async function loadReachabilityData(onProgress = () => {}) {
     tractByGeoid,
     blockGroupByGeoid,
     optionsByBlockGroup,
-    blockGroupRoutesByGeoid,
     blockGroupMeta: data.blockGroups.metadata ?? {},
     optionMeta: data.blockGroupOptions.metadata ?? {},
     summary: {
@@ -91,7 +96,7 @@ export async function loadReachabilityData(onProgress = () => {}) {
       blockGroups: data.blockGroups.features.length,
       stations: data.stations.features.length,
       catchments: catchmentByStation.size,
-      emptyCatchments: [...catchmentByStation.values()].filter((c) => c.tractSet.size === 0).length,
+      emptyCatchments: [...catchmentByStation.values()].filter((c) => c.blockGroupSet.size === 0).length,
       routes: data.routes.features.length,
     },
   };

@@ -12,6 +12,7 @@ data/processed/*
 !data/processed/la_block_groups.geojson
 !data/processed/la_block_group_station_options.json
 !data/processed/la_block_group_routes.geojson
+!data/processed/la_block_group_routes_*.geojson
 !data/processed/la_dcfc_stations_snapped.geojson
 !data/processed/la_tract_nearest_dcfc_routes.geojson
 !data/processed/station_catchments_15min.json

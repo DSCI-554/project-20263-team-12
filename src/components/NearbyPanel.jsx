@@ -10,7 +10,6 @@ import {
 const SORT_OPTIONS = [
   { id: 'nearest', label: 'Nearest' },
   { id: 'ports', label: 'Most ports' },
-  { id: 'price', label: 'Lowest reported price' },
 ];
 
 const TRAVEL_OPTIONS = [5, 10, 15];
@@ -40,7 +39,6 @@ function Toggle({ id, label, checked, onChange }) {
 export default function NearbyPanel({
   blockGroup,
   rows,
-  optionsCount,
   filters,
   onFiltersChange,
   sort,
@@ -53,16 +51,15 @@ export default function NearbyPanel({
 }) {
   if (!blockGroup) return null;
   const props = blockGroup.properties;
-  const pricingOnlyEmpty = filters.pricingOnly && rows.length === 0;
-
   return (
     <section className="cr-nearby" aria-label="Nearby DCFC options">
       <div className="cr-nearby-head">
         <div>
           <div className="cr-detail-kicker">Nearby DCFC options</div>
-          <h6 className="cr-nearby-title">{props.NAMELSAD}</h6>
+          <h6 className="cr-nearby-title">{props.location_label ?? props.NAMELSAD}</h6>
+          <div className="cr-nearby-sub">{props.block_group_label ?? props.NAMELSAD}</div>
           <div className="cr-nearby-sub">
-            {rows.length} of {optionsCount} stations · within {filters.maxTravel} min
+            {rows.length} candidate stations shown · within {filters.maxTravel} min
           </div>
         </div>
         <button type="button" className="btn btn-sm btn-outline-light" onClick={onClearSelection}>
@@ -138,22 +135,12 @@ export default function NearbyPanel({
             checked={filters.open24}
             onChange={(value) => onFiltersChange({ open24: value })}
           />
-          <Toggle
-            id="filter-pricing"
-            label="Pricing available"
-            checked={filters.pricingOnly}
-            onChange={(value) => onFiltersChange({ pricingOnly: value })}
-          />
         </div>
       </div>
 
       {rows.length === 0 ? (
         <div className="cr-nearby-empty">
-          <p>
-            {pricingOnlyEmpty
-              ? 'No station in this snapshot reports a price, so the pricing filter matches nothing. Missing prices are kept as "Not reported" and are not treated as free.'
-              : `No station matches these filters within ${filters.maxTravel} minutes.`}
-          </p>
+          <p>No station matches these filters within {filters.maxTravel} minutes.</p>
           <button type="button" className="btn btn-sm btn-outline-light" onClick={onClearFilters}>
             Clear filters
           </button>
@@ -177,7 +164,7 @@ export default function NearbyPanel({
                     </span>
                   </span>
                   <span className="cr-nearby-meta">
-                    {portsOf(station)} DCFC ports · {connectorSummary(station)}
+                    {portsOf(station)} reported DCFC ports · {connectorSummary(station)}
                   </span>
                   <span className="cr-nearby-meta">
                     {station.properties['EV Network'] ?? 'Network not reported'} · {row.distance_mi.toFixed(2)} mi{' '}
@@ -195,9 +182,10 @@ export default function NearbyPanel({
       )}
 
       <p className="cr-nearby-note">
-        Block-group origins are synthetic. Routes to the five nearest stations are real OSRM road paths with
-        routed drive times; the remaining options keep straight-line estimates. Times are free-flow, without
-        traffic, queues or outages. Hover a cyan route on the map to read its estimate.
+        Candidate drive times use the directed OSM road network. The list combines nearby and high-capacity
+        options; complete 5/10/15-minute totals remain in the block-group metrics. Times are free-flow estimates
+        without traffic, queues or outages, and port counts are reported capacity rather than live availability.
+        Prices are optional AFDC-reported text, not live quotes.
       </p>
     </section>
   );

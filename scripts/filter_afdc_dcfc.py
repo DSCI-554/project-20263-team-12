@@ -87,6 +87,7 @@ columns_to_keep = [
     "EV DC Fast Count",
     "EV Connector Types",
     "EV Network",
+    "EV Pricing",
     "Access Days Time",
     "Facility Type",
     "Date Last Confirmed",
@@ -109,6 +110,13 @@ filtered["EV DC Fast Count"] = (
     filtered["EV DC Fast Count"]
     .round()
     .astype("Int64")
+)
+
+filtered["EV Pricing"] = (
+    filtered["EV Pricing"]
+    .astype("string")
+    .str.replace(r"\s+", " ", regex=True)
+    .str.strip()
 )
 
 filtered.to_csv(
