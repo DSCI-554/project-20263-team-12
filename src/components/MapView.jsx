@@ -428,6 +428,46 @@ export default function MapView({
     : null;
   const activeBlockGroupRoute = selectedStationId ? highlightedRoute ?? null : routedOptions[0] ?? null;
   const selectedRoadSegments = selectedStationId ? routeSegments(activeBlockGroupRoute) : [];
+
+  // Keep the complete block-group route visible without zooming in so tightly
+  // that either the residential origin or destination falls behind an overlay.
+  useEffect(() => {
+    if (!selectedBlockGroupId || !activeBlockGroupRoute) return;
+    const coords = activeBlockGroupRoute.geometry?.coordinates;
+    if (!coords || coords.length < 2) return;
+
+    let minLon = Infinity;
+    let maxLon = -Infinity;
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+    coords.forEach(([lon, lat]) => {
+      minLon = Math.min(minLon, lon);
+      maxLon = Math.max(maxLon, lon);
+      minLat = Math.min(minLat, lat);
+      maxLat = Math.max(maxLat, lat);
+    });
+    if (originPoint) {
+      minLon = Math.min(minLon, originPoint[0]);
+      maxLon = Math.max(maxLon, originPoint[0]);
+      minLat = Math.min(minLat, originPoint[1]);
+      maxLat = Math.max(maxLat, originPoint[1]);
+    }
+
+    const el = containerRef.current;
+    const width = el?.clientWidth ?? 900;
+    const height = el?.clientHeight ?? 700;
+    const dLon = Math.max(maxLon - minLon, 1e-4);
+    const dLat = Math.max(maxLat - minLat, 1e-4);
+    const worldFromLon = (width * 0.42 * 360) / dLon;
+    const worldFromLat = (height * 0.42 * 360) / (dLat * 1.45);
+    const targetZoom = Math.max(10.2, Math.min(12.8, Math.log2(Math.min(worldFromLon, worldFromLat) / 256)));
+
+    animateTo({
+      longitude: (minLon + maxLon) / 2,
+      latitude: (minLat + maxLat) / 2,
+      zoom: targetZoom,
+    });
+  }, [selectedBlockGroupId, selectedStationId, activeBlockGroupRoute]);
   const selectedRouteSummary = selectedStationId && activeBlockGroupRoute
     ? routeSummary(activeBlockGroupRoute)
     : null;
