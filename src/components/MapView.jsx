@@ -859,6 +859,8 @@ export default function MapView({
             className="cr-legend-toggle"
             onClick={() => setLegendOpen((open) => !open)}
             aria-expanded={legendOpen}
+            aria-label={legendOpen ? 'Collapse legend' : 'Expand legend'}
+            title={legendOpen ? 'Collapse legend' : 'Expand legend'}
           >
             {legendOpen ? '-' : '+'}
           </button>
