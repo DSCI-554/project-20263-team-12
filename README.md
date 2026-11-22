@@ -14,7 +14,7 @@ Raw or downloaded source data is not stored in Git. The following paths are inte
 - `public/data/`: generated browser assets copied from the approved processed-data allowlist
 - `dist/`: generated production build
 
-The repository keeps only the seven derived files that the deployed application loads. This keeps clones and deployments smaller while preserving a reproducible frontend build. Source provenance, download dates, filters and limitations are documented in [data/metadata.md](data/metadata.md).
+The repository keeps only the nine derived files that the deployed application loads. This keeps clones and deployments smaller while preserving a reproducible frontend build. Source provenance, download dates, filters and limitations are documented in [data/metadata.md](data/metadata.md).
 
 ## Run locally
 
@@ -26,7 +26,7 @@ npm run dev
 ```
 
 Open the Local URL printed by Vite (normally `http://localhost:5173/project-20263-team-12/`).
-The predev and prebuild hooks copy seven processed files into `public/data/`; Python routing and
+The predev and prebuild hooks copy nine processed files into `public/data/`; Python routing and
 API keys are not required to run the frontend. Do not edit generated `public/data/` copies.
 
 ```bash
@@ -36,7 +36,7 @@ npm run preview      # serve dist at the printed repository-subpath URL
 
 ## Rebuild the analysis data
 
-Rebuilding the analysis is optional for frontend development because the seven web-facing derived files are committed under `data/processed/`. To reproduce the analysis from source data, first create the local Python environment:
+Rebuilding the analysis is optional for frontend development because the nine web-facing derived files are committed under `data/processed/`. To reproduce the analysis from source data, first create the local Python environment:
 
 ```bash
 python3 -m venv .venv
@@ -101,6 +101,8 @@ python scripts/snap_points_to_network.py
 python scripts/compute_dcfc_reachability.py
 python scripts/compute_accessible_dcfc_supply.py
 python scripts/compute_renter_supply_2sfca.py
+node scripts/generate_block_groups.mjs      # optional: rebuild the synthetic block-group demo layer
+node scripts/compute_block_group_routes.mjs # optional: re-route the 5 nearest stations via OSRM
 ```
 
 After rebuilding the processed data, validate the complete frontend bundle:
@@ -111,9 +113,16 @@ npm run check
 
 ## Pages and usage
 
-- **Reachability map** (`#reachability`, default): Member 2’s interactive tract choropleth,
-  metric legend, capacity-sized station points, nearest-station routes, station catchments,
-  layer switches and linked comparison chart. Click a tract for its route or a station for its catchment; reset selection and view with the existing controls. All routes remain off by default.
+- **Reachability map** (`#reachability`, default): Member 2’s interactive map with two independent layers:
+  the original 1,108-tract choropleth and a block-group choropleth over Census Tract 2134.01, plus
+  a metric legend in the map’s top-right corner, capacity-sized station points, routed road paths,
+  station catchments, layer switches and a linked comparison chart. Click a block group to pick a
+  residential origin; the map draws the five routed road paths to its nearest stations (hover a path
+  for its drive time) and opens the “Nearby DCFC options” panel, which lists travel time, DCFC ports,
+  connector type, network, operating hours and the reported price, with Nearest / Most ports / Lowest
+  reported price sorting and 5/10/15-minute, minimum-port, connector, open-24-hours and pricing
+  filters. Click a tract elsewhere in the city for the original tract detail, or a station for its
+  catchment.
 - **Need vs. supply** (`#need-supply`): Member 3’s actual Figma frame exported at 2× resolution, embedded as a clearly labelled static design preview for pre-submission. Its internal controls are not implemented. Click the image for full resolution or follow the original Figma link.
 - Navigation uses URL hashes so direct links, refresh, back and forward work on GitHub Pages.
   Switching pages preserves map state. Data & method opens the shared explanation.
@@ -123,6 +132,9 @@ npm run check
 | Asset in `data/processed/` | Use |
 | --- | --- |
 | `la_census_tracts_access_metrics.geojson` | 1,108 tract polygons, ACS context and reachability |
+| `la_block_groups.geojson` | 8 synthetic block groups inside Tract 2134.01 |
+| `la_block_group_station_options.json` | Per-block-group distance and travel-time options |
+| `la_block_group_routes.geojson` | 40 OSRM road paths: 5 per synthetic block group |
 | `la_dcfc_stations_snapped.geojson` | 404 public/open DCFC stations |
 | `la_tract_nearest_dcfc_routes.geojson` | 1,106 nearest-station route geometries |
 | `station_catchments_15min.json` | 404 catchments; six have no LA tracts |
@@ -131,11 +143,11 @@ npm run check
 | `primary_summary.json` | Member 3’s computed summary |
 
 The two missing route geometries correspond to origins snapped to a station node with zero network travel time. Origins are internal representative points, not population-weighted centroids.
-All 1,108 tracts reach a station within 15 minutes, but reachable capacity varies. Travel times are estimated free-flow driving times, with no queues, outages or live traffic. Reachable ports must not be summed across tracts. 2SFCA uses only LA renter households as demand and can overstate supply near the study boundary. See [data metadata](data/metadata.md) for provenance and limitations.
+All 1,108 tracts reach a station within 15 minutes, but reachable capacity varies. Travel times are estimated free-flow driving times, with no queues, outages or live traffic. Reachable ports must not be summed across tracts. 2SFCA uses only LA renter households as demand and can overstate supply near the study boundary. The eight block groups are synthetic: no block-group boundary or ACS file was available, so `scripts/generate_block_groups.mjs` subdivides Census Tract 2134.01 into a 4×2 grid, apportions the tract's ACS counts by polygon area with small deterministic variation, estimates every block-group travel time from straight-line distance at a minutes-per-mile factor calibrated to the tract's routed nearest-station time, and then replaces the five fastest options with real OSRM car routes (server-side, precomputed by scripts/compute_block_group_routes.mjs). They are for demonstrating the origin picker and are not valid for inference. AFDC reports no price for this snapshot, so every station shows “Not reported”; a missing price is never treated as free. See [data metadata](data/metadata.md) for provenance and limitations.
 
 ## Web-data optimization
 
-The browser does not download the raw CSV, Excel, shapefile or GraphML inputs and does not run routing on page load. Python preprocessing computes the nearest-station routes, 5/10/15-minute station and port measures, station catchments and 2SFCA measures before deployment. The build-time allowlist in `scripts/copy_web_data.mjs` copies only the seven files listed above into the ignored `public/data/` directory. The validation scripts check record counts, join keys and expected summary statistics before Vite creates the production bundle. Intermediate analysis outputs remain local and are ignored unless they are part of the web-facing allowlist.
+The browser does not download the raw CSV, Excel, shapefile or GraphML inputs and does not run routing on page load. Python preprocessing computes the nearest-station routes, 5/10/15-minute station and port measures, station catchments and 2SFCA measures before deployment. The build-time allowlist in `scripts/copy_web_data.mjs` copies only the nine files listed above into the ignored `public/data/` directory. The validation scripts check record counts, join keys and expected summary statistics before Vite creates the production bundle. Intermediate analysis outputs remain local and are ignored unless they are part of the web-facing allowlist.
 
 ## Structure and integration ownership
 
@@ -148,6 +160,8 @@ src/lib/                       Reachability loader and encodings
 public/design/                 Tracked Figma PNG (no Figma account needed to view it)
 public/data/                   Generated web assets, ignored by Git
 scripts/copy_web_data.mjs       Asset allowlist; excludes raw datasets and network cache
+scripts/generate_block_groups.mjs  Synthetic block groups for Tract 2134.01 (demo only)
+scripts/compute_block_group_routes.mjs  OSRM road paths for the five nearest stations
 scripts/validate_*_data.mjs     Reachability targets and primary-data join validation
 .github/workflows/deploy.yml    CI checks and GitHub Pages deployment
 ```

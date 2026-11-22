@@ -7,6 +7,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 import 'maplibre-gl/dist/maplibre-gl.css';
+import Legend from './Legend';
 import {
   colorForValue,
   fmtInt,
@@ -15,6 +16,7 @@ import {
   fmtPct,
   formatValue,
 } from '../lib/metrics';
+import { displayPrice, hoursText } from '../lib/stations';
 
 const BASEMAP = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
@@ -30,7 +32,7 @@ const INITIAL_VIEW_STATE = {
 
 const DIM_RGBA = [70, 76, 88, 45];
 
-function tractCenter(feature) {
+function featureCenter(feature) {
   const ring = feature.geometry.type === 'Polygon'
     ? feature.geometry.coordinates[0]
     : feature.geometry.coordinates[0][0];
@@ -45,6 +47,47 @@ function tractCenter(feature) {
     if (y > maxY) maxY = y;
   });
   return [(minX + maxX) / 2, (minY + maxY) / 2];
+}
+
+function boundsOf(features) {
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  features.forEach((feature) => {
+    const walk = (coords) => {
+      if (typeof coords[0] === 'number') {
+        minLon = Math.min(minLon, coords[0]);
+        maxLon = Math.max(maxLon, coords[0]);
+        minLat = Math.min(minLat, coords[1]);
+        maxLat = Math.max(maxLat, coords[1]);
+      } else {
+        coords.forEach(walk);
+      }
+    };
+    walk(feature.geometry.coordinates);
+  });
+  return (
+    Number.isFinite(minLon) ? { minLon, minLat, maxLon, maxLat } : null
+  );
+}
+
+function fitBoundsFor(data) {
+  const features = [
+    ...(data.blockGroups?.features ?? []),
+    ...(data.blockGroupRoutes?.features ?? []),
+  ];
+  return boundsOf(features);
+}
+
+function zoomForBounds(bounds, width, height) {
+  const midLat = (((bounds.minLat + bounds.maxLat) / 2) * Math.PI) / 180;
+  const metersPerDegreeLon = 111320 * Math.cos(midLat);
+  const dx = Math.max((bounds.maxLon - bounds.minLon) * metersPerDegreeLon, 200);
+  const dy = Math.max((bounds.maxLat - bounds.minLat) * 111132, 200);
+  const zx = Math.log2((156543.03392 * Math.cos(midLat) * width * 0.82) / dx);
+  const zy = Math.log2((156543.03392 * Math.cos(midLat) * height * 0.82) / dy);
+  return Math.max(11, Math.min(16, Math.min(zx, zy)));
 }
 
 function tractTooltip(feature, metric) {
@@ -67,10 +110,37 @@ function tractTooltip(feature, metric) {
       <tr><td>Multifamily 5+ share</td><td class="num">${fmtPct(p.multifamily_5plus_percent)}</td></tr>
       <tr class="cr-sep"><td>Nearest station</td><td class="num">${fmtMin(p.travel_time_min)}</td></tr>
       <tr><td>Route distance</td><td class="num">${fmtMi(p.route_distance_mi)}</td></tr>
-      <tr><td>Stations ≤ 5 / 15 min</td><td class="num">${fmtInt(p.stations_5min)} / ${fmtInt(p.stations_15min)}</td></tr>
-      <tr><td>Ports ≤ 5 / 15 min</td><td class="num">${fmtInt(p.ports_5min)} / ${fmtInt(p.ports_15min)}</td></tr>
+      <tr><td>Stations &le;5 / 15 min</td><td class="num">${fmtInt(p.stations_5min)} / ${fmtInt(p.stations_15min)}</td></tr>
+      <tr><td>Ports &le;5 / 15 min</td><td class="num">${fmtInt(p.ports_5min)} / ${fmtInt(p.ports_15min)}</td></tr>
     </table>
     <div class="cr-tip-foot">${p.nearest_station_name ?? 'No station'}</div>
+  `;
+}
+
+function blockGroupTooltip(feature, metric) {
+  const p = feature.properties;
+  const metricRow = `<tr><td>${metric.shortLabel}</td><td class="num">${formatValue(metric, p[metric.id])}</td></tr>`;
+  return `
+    <div class="cr-tip-head">
+      <span class="cr-swatch" style="background: rgb(${colorForValue(metric, p[metric.id], 255)
+        .slice(0, 3)
+        .join(',')})"></span>
+      <div>
+        <div class="cr-tip-title">${p.NAMELSAD}</div>
+        <div class="cr-tip-sub">GEOID ${p.GEOID} &middot; synthetic origin</div>
+      </div>
+    </div>
+    <table class="cr-tip-table">
+      ${metricRow}
+      <tr><td>Population</td><td class="num">${fmtInt(p.population)}</td></tr>
+      <tr><td>Renter share</td><td class="num">${fmtPct(p.renter_percent)}</td></tr>
+      <tr><td>Multifamily 5+ share</td><td class="num">${fmtPct(p.multifamily_5plus_percent)}</td></tr>
+      <tr class="cr-sep"><td>Nearest station</td><td class="num">${fmtMin(p.travel_time_min)}</td></tr>
+      <tr><td>Estimated distance</td><td class="num">${fmtMi(p.route_distance_mi)}</td></tr>
+      <tr><td>Stations &le;5 / 15 min</td><td class="num">${fmtInt(p.stations_5min)} / ${fmtInt(p.stations_15min)}</td></tr>
+      <tr><td>Ports &le;5 / 15 min</td><td class="num">${fmtInt(p.ports_5min)} / ${fmtInt(p.ports_15min)}</td></tr>
+    </table>
+    <div class="cr-tip-foot">Click to list nearby DCFC options</div>
   `;
 }
 
@@ -86,40 +156,98 @@ function stationTooltip(feature) {
     </div>
     <table class="cr-tip-table">
       <tr><td>DC fast ports</td><td class="num">${fmtInt(p['EV DC Fast Count'])}</td></tr>
-      <tr><td>Network</td><td class="num">${p['EV Network'] ?? '—'}</td></tr>
-      <tr><td>Connectors</td><td class="num">${p['EV Connector Types'] ?? '—'}</td></tr>
-      <tr><td>Access hours</td><td class="num">${p['Access Days Time'] ?? '24/7 or not reported'}</td></tr>
+      <tr><td>Network</td><td class="num">${p['EV Network'] ?? 'Not reported'}</td></tr>
+      <tr><td>Connectors</td><td class="num">${p['EV Connector Types'] ?? 'Not reported'}</td></tr>
+      <tr><td>Access hours</td><td class="num">${hoursText(feature)}</td></tr>
+      <tr><td>Reported price</td><td class="num">${displayPrice(feature)}</td></tr>
     </table>
     <div class="cr-tip-foot">Click to highlight this station's 15-minute catchment</div>
+  `;
+}
+
+/** Curved, dashed connector: a straight-line estimate, not a routed road path. */
+/** Tooltip for a routed block-group option. */
+function routeTooltip(feature) {
+  const p = feature.properties;
+  return `
+    <div class="cr-tip-head">
+      <span class="cr-swatch cr-swatch-route"></span>
+      <div>
+        <div class="cr-tip-title">${p.station_name}</div>
+        <div class="cr-tip-sub">${p.block_group_name} &middot; routed option ${p.rank} of 5</div>
+      </div>
+    </div>
+    <table class="cr-tip-table">
+      <tr><td>Estimated drive time</td><td class="num">${fmtMin(p.travel_time_min)}</td></tr>
+      <tr><td>Route distance</td><td class="num">${fmtMi(p.distance_mi)}</td></tr>
+      <tr><td>DC fast ports</td><td class="num">${fmtInt(p.ports)}</td></tr>
+      <tr><td>Network</td><td class="num">${p.network ?? 'Not reported'}</td></tr>
+    </table>
+    <div class="cr-tip-foot">OSRM car route from the block-group origin &middot; free-flow estimate</div>
   `;
 }
 
 export default function MapView({
   data,
   metric,
-  showChoropleth,
+  showTracts,
+  showBlockGroups,
   showStations,
   showRoutes,
   showAllRoutes,
   showCatchment,
   selectedGEOID,
   selectedStationId,
+  selectedBlockGroupId,
+  candidateStationIds,
   brushGeoids,
   onSelectTract,
+  onSelectBlockGroup,
   onSelectStation,
   onClearSelection,
 }) {
-  const [viewState, setViewState] = useState(INITIAL_VIEW_STATE);
+  const [viewState, setViewState] = useState(() => {
+    const bounds = fitBoundsFor(data);
+    if (!bounds) return INITIAL_VIEW_STATE;
+    return {
+      ...INITIAL_VIEW_STATE,
+      longitude: (bounds.minLon + bounds.maxLon) / 2,
+      latitude: (bounds.minLat + bounds.maxLat) / 2,
+      zoom: zoomForBounds(bounds, 900, 760),
+    };
+  });
+  const [legendOpen, setLegendOpen] = useState(true);
+  const [canvasReady, setCanvasReady] = useState(false);
   const deckRef = useRef(null);
   const containerRef = useRef(null);
   const pointerStart = useRef(null);
   const animRef = useRef(null);
-  const viewRef = useRef(INITIAL_VIEW_STATE);
+  const viewRef = useRef(viewState);
   const zoom = viewState.zoom ?? INITIAL_VIEW_STATE.zoom;
+
+  useEffect(() => {
+    if (import.meta.env.DEV) window.__crDeck = deckRef.current;
+  }, [canvasReady]);
 
   useEffect(() => {
     viewRef.current = viewState;
   }, [viewState]);
+
+  // MapLibre builds its transform from the container box. In a production build
+  // the panel grid can still measure 0x0 on the first frame, which makes the
+  // transform non-invertible, so only mount the map once the canvas has a size.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) setCanvasReady(true);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const animateTo = (target, duration = 700) => {
     const start = { ...viewRef.current };
@@ -139,7 +267,24 @@ export default function MapView({
     animRef.current = requestAnimationFrame(step);
   };
 
-  // A selected route is only a few pixels long at citywide zoom, so fly to it.
+  const blockGroupBounds = useMemo(
+    () => fitBoundsFor(data),
+    [data],
+  );
+
+  const fitBlockGroups = () => {
+    const el = containerRef.current;
+    if (!blockGroupBounds || !el || el.clientWidth === 0) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    animateTo({
+      longitude: (blockGroupBounds.minLon + blockGroupBounds.maxLon) / 2,
+      latitude: (blockGroupBounds.minLat + blockGroupBounds.maxLat) / 2,
+      zoom: zoomForBounds(blockGroupBounds, w, h),
+    });
+  };
+
+  // A selected tract route is only a few pixels long at citywide zoom, so fly to it.
   useEffect(() => {
     if (!selectedGEOID) return;
     const route = data.routesByGeoid.get(String(selectedGEOID));
@@ -190,10 +335,24 @@ export default function MapView({
   const selectedRoute = selectedGEOID ? data.routesByGeoid.get(String(selectedGEOID)) : null;
   const selectedTract = selectedGEOID ? data.tractByGeoid.get(String(selectedGEOID)) : null;
   const selectedStation = selectedStationId ? data.stationById.get(String(selectedStationId)) : null;
+  const selectedBlockGroup = selectedBlockGroupId
+    ? data.blockGroupByGeoid.get(String(selectedBlockGroupId))
+    : null;
+  const originPoint = selectedBlockGroup
+    ? [selectedBlockGroup.properties.origin_lon, selectedBlockGroup.properties.origin_lat]
+    : null;
+  const routedOptions = selectedBlockGroupId
+    ? data.blockGroupRoutesByGeoid.get(String(selectedBlockGroupId)) ?? []
+    : [];
+  const highlightedRoute = selectedStationId
+    ? routedOptions.find((route) => String(route.properties.station_id) === String(selectedStationId))
+    : null;
 
   const layers = [];
 
-  if (showChoropleth) {
+  // The full tract choropleth is the original citywide layer; the synthetic block
+  // groups are a second, separately toggled layer drawn on top of Tract 2134.01.
+  if (showTracts) {
     layers.push(
       new GeoJsonLayer({
         id: 'tracts',
@@ -213,12 +372,10 @@ export default function MapView({
         },
         updateTriggers: {
           getFillColor: [metric.id, selectedStationId, brushGeoids, showCatchment],
-          getLineColor: [selectedStationId],
         },
       }),
     );
   } else {
-    // Choropleth off: keep an interactive, neutral tract layer so click selection still works.
     layers.push(
       new GeoJsonLayer({
         id: 'tracts',
@@ -226,8 +383,35 @@ export default function MapView({
         pickable: true,
         stroked: true,
         filled: false,
-        getLineColor: [148, 163, 184, 90],
+        getLineColor: [148, 163, 184, 70],
         lineWidthMinPixels: 0.3,
+      }),
+    );
+  }
+
+  if (showBlockGroups) {
+    layers.push(
+      new GeoJsonLayer({
+        id: 'block-groups',
+        data: data.blockGroups,
+        pickable: true,
+        stroked: true,
+        filled: true,
+        autoHighlight: true,
+        highlightColor: [255, 255, 255, 90],
+        lineWidthMinPixels: 0.6,
+        getLineColor: (f) => (String(f.properties.GEOID) === String(selectedBlockGroupId)
+          ? [251, 191, 36, 255]
+          : [12, 20, 34, 220]),
+        getFillColor: (f) => {
+          const p = f.properties;
+          if (hasCatchment && !catchmentSet.has(String(p.parent_tract))) return DIM_RGBA;
+          return colorForValue(metric, p[metric.id], 225);
+        },
+        updateTriggers: {
+          getFillColor: [metric.id, selectedStationId, showCatchment],
+          getLineColor: [selectedBlockGroupId],
+        },
       }),
     );
   }
@@ -252,6 +436,50 @@ export default function MapView({
         lineWidthMinPixels: 1.6,
       }),
     );
+  }
+
+  // Real road geometries from the selected block group to its five nearest
+  // stations, precomputed with OSRM. Hovering a path reports its drive time.
+  if (showRoutes && routedOptions.length) {
+    const routeWidth = zoom >= 13 ? 4.5 : 3.5;
+    layers.push(
+      new PathLayer({
+        id: 'block-group-routes-casing',
+        data: routedOptions,
+        pickable: false,
+        getPath: (f) => f.geometry.coordinates,
+        getColor: [6, 16, 30, 220],
+        getWidth: routeWidth + 4,
+        widthUnits: 'pixels',
+        widthMinPixels: routeWidth + 4,
+      }),
+      new PathLayer({
+        id: 'block-group-routes',
+        data: routedOptions,
+        pickable: true,
+        autoHighlight: true,
+        highlightColor: [255, 255, 255, 235],
+        getPath: (f) => f.geometry.coordinates,
+        getColor: [56, 189, 248, 235],
+        getWidth: routeWidth,
+        widthUnits: 'pixels',
+        widthMinPixels: routeWidth,
+      }),
+    );
+    if (highlightedRoute) {
+      layers.push(
+        new PathLayer({
+          id: 'block-group-route-selected',
+          data: [highlightedRoute],
+          pickable: false,
+          getPath: (f) => f.geometry.coordinates,
+          getColor: [251, 191, 36, 255],
+          getWidth: routeWidth + 2,
+          widthUnits: 'pixels',
+          widthMinPixels: routeWidth + 2,
+        }),
+      );
+    }
   }
 
   if (showRoutes && showAllRoutes) {
@@ -332,6 +560,26 @@ export default function MapView({
     );
   }
 
+  if (showStations && candidateStationIds && candidateStationIds.size > 0) {
+    const candidates = data.stations.features.filter((f) =>
+      candidateStationIds.has(String(f.properties.ID)));
+    layers.push(
+      new ScatterplotLayer({
+        id: 'candidate-stations',
+        data: candidates,
+        pickable: false,
+        stroked: true,
+        filled: false,
+        radiusUnits: 'pixels',
+        lineWidthUnits: 'pixels',
+        getPosition: (f) => f.geometry.coordinates,
+        getRadius: 9,
+        getLineColor: [56, 189, 248, 255],
+        getLineWidth: 2,
+      }),
+    );
+  }
+
   if (selectedStation) {
     layers.push(
       new ScatterplotLayer({
@@ -350,11 +598,30 @@ export default function MapView({
     );
   }
 
-  if (selectedTract && showChoropleth) {
+  if (originPoint) {
     layers.push(
       new ScatterplotLayer({
         id: 'selected-origin',
-        data: [{ position: tractCenter(selectedTract) }],
+        data: [{ position: originPoint }],
+        pickable: false,
+        stroked: true,
+        filled: true,
+        radiusUnits: 'pixels',
+        lineWidthUnits: 'pixels',
+        getPosition: (d) => d.position,
+        getRadius: 7,
+        getFillColor: [255, 255, 255, 255],
+        getLineColor: [14, 165, 233, 255],
+        getLineWidth: 3,
+      }),
+    );
+  }
+
+  if (selectedTract && !selectedBlockGroup) {
+    layers.push(
+      new ScatterplotLayer({
+        id: 'selected-tract-origin',
+        data: [{ position: featureCenter(selectedTract) }],
         pickable: false,
         stroked: true,
         filled: true,
@@ -381,7 +648,9 @@ export default function MapView({
       maxWidth: '320px',
       pointerEvents: 'none',
     };
+    if (layer?.id === 'block-group-routes') return { html: routeTooltip(object), style };
     if (layer?.id === 'stations') return { html: stationTooltip(object), style };
+    if (layer?.id === 'block-groups') return { html: blockGroupTooltip(object, metric), style };
     if (layer?.id === 'tracts') return { html: tractTooltip(object, metric), style };
     return null;
   };
@@ -389,6 +658,10 @@ export default function MapView({
   const handleClick = (info) => {
     if (info?.layer?.id === 'stations' && info.object) {
       onSelectStation(String(info.object.properties.ID));
+      return;
+    }
+    if (info?.layer?.id === 'block-groups' && info.object) {
+      onSelectBlockGroup(String(info.object.properties.GEOID));
       return;
     }
     if (info?.layer?.id === 'tracts' && info.object) {
@@ -402,12 +675,12 @@ export default function MapView({
   // (the canvas sits above the deck event root), so the pick is driven from the
   // container's pointer sequence with the public pickObject() ref API instead.
   const handlePointerDown = (event) => {
-    if (event.target?.closest?.('button')) return;
+    if (event.target?.closest?.('button, .cr-map-legend, .map-zoombar')) return;
     pointerStart.current = { x: event.clientX, y: event.clientY };
   };
 
   const handlePointerUp = (event) => {
-    if (event.target?.closest?.('button')) return;
+    if (event.target?.closest?.('button, .cr-map-legend, .map-zoombar')) return;
     const start = pointerStart.current;
     pointerStart.current = null;
     if (!start) return;
@@ -418,7 +691,7 @@ export default function MapView({
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
       radius: 7,
-      layerIds: ['stations', 'tracts'],
+      layerIds: ['stations', 'block-groups', 'tracts'],
     });
     handleClick(info);
   };
@@ -430,26 +703,62 @@ export default function MapView({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
     >
-      <Map
-        {...viewState}
-        mapLib={maplibregl}
-        mapStyle={BASEMAP}
-        interactive={false}
-        attributionControl={false}
-        reuseMaps
-        style={{ position: 'absolute', inset: 0 }}
-      />
-      <DeckGL
-        ref={deckRef}
-        viewState={viewState}
-        onViewStateChange={(e) => setViewState(e.viewState)}
-        controller={{ dragRotate: false, touchRotate: false }}
-        layers={layers}
-        getTooltip={getTooltip}
-        style={{ position: 'absolute', inset: 0 }}
-      />
+      {canvasReady ? (
+        <Map
+          {...viewState}
+          mapLib={maplibregl}
+          mapStyle={BASEMAP}
+          interactive={false}
+          attributionControl={false}
+          reuseMaps
+          style={{ position: 'absolute', inset: 0 }}
+        />
+      ) : null}
+      {canvasReady ? (
+        <DeckGL
+          ref={deckRef}
+          viewState={viewState}
+          pickingRadius={3}
+          onViewStateChange={(e) => setViewState(e.viewState)}
+          controller={{ dragRotate: false, touchRotate: false }}
+          layers={layers}
+          getTooltip={getTooltip}
+          style={{ position: 'absolute', inset: 0 }}
+        />
+      ) : null}
+
+      <div className={`cr-map-legend${legendOpen ? '' : ' is-collapsed'}`}>
+        <div className="cr-map-legend-head">
+          <span>Legend</span>
+          <button
+            type="button"
+            className="cr-legend-toggle"
+            onClick={() => setLegendOpen((open) => !open)}
+            aria-expanded={legendOpen}
+          >
+            {legendOpen ? '-' : '+'}
+          </button>
+        </div>
+        {legendOpen ? (
+          <>
+            <div className="cr-legend-in-map">
+              <Legend metric={metric} />
+            </div>
+            <ul className="cr-legend-list cr-map-symbols">
+              <li><span className="cr-sym cr-sym-origin" />Selected block-group origin</li>
+              <li><span className="cr-sym cr-sym-candidate" />Candidate station (filtered list)</li>
+              <li><span className="cr-sym cr-sym-route" />Routed path to 5 nearest stations (hover for time)</li>
+              <li><span className="cr-sym cr-sym-station" />DCFC station</li>
+            </ul>
+            <div className="cr-map-legend-note">
+              Block groups: Tract 2134.01 only, synthetic - {data.summary.blockGroups} units. The tract layer keeps all 1,108 routed tracts; block-group paths are OSRM car routes.
+            </div>
+          </>
+        ) : null}
+      </div>
+
       <div className="map-attribution">
-        Basemap © CARTO, OpenStreetMap contributors · Routing © OpenStreetMap contributors · Stations AFDC
+        Basemap &copy; CARTO, OpenStreetMap contributors | Routing &copy; OpenStreetMap contributors | Stations AFDC
         (retrieved 2026-11-04)
       </div>
       <div className="map-zoombar">
@@ -467,7 +776,16 @@ export default function MapView({
           onClick={() => setViewState((v) => ({ ...v, zoom: Math.max(8, (v.zoom ?? 9.7) - 0.8) }))}
           aria-label="Zoom out"
         >
-          −
+          -
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-dark"
+          onClick={fitBlockGroups}
+          aria-label="Fit synthetic block groups"
+          title="Fit synthetic block groups (Tract 2134.01)"
+        >
+          {'\u25CE'}
         </button>
         <button
           type="button"
@@ -477,11 +795,12 @@ export default function MapView({
             setViewState({ ...INITIAL_VIEW_STATE });
           }}
           aria-label="Reset map view"
-          title="Reset map view"
+          title="Reset map view (citywide)"
         >
-          ⤢
+          {'\u27F2'}
         </button>
       </div>
     </div>
   );
 }
+

@@ -26,9 +26,11 @@ export default function ControlPanel({
   layers,
   onLayerChange,
   selectedGEOID,
+  selectedBlockGroupId,
   selectedStationId,
   onReset,
   summary,
+  blockGroupMeta,
 }) {
   const groups = ['Access', 'Demand context'];
 
@@ -52,15 +54,22 @@ export default function ControlPanel({
         ))}
       </select>
       <p className="cr-control-note">
-        Driving · 15-minute threshold · DC fast charging · City of Los Angeles census tracts
+        Driving · 15-minute threshold · DC fast charging · City of Los Angeles census block groups
       </p>
 
       <div className="cr-section-title mt-3">Layers</div>
       <Switch
-        id="layer-choropleth"
-        label="Tract choropleth"
-        checked={layers.choropleth}
-        onChange={(v) => onLayerChange('choropleth', v)}
+        id="layer-tracts"
+        label={`Tract choropleth (${summary.tracts.toLocaleString()})`}
+        checked={layers.tracts}
+        onChange={(v) => onLayerChange('tracts', v)}
+      />
+      <Switch
+        id="layer-block-groups"
+        label="Block-group choropleth"
+        hint=" · Tract 2134.01"
+        checked={layers.blockGroups}
+        onChange={(v) => onLayerChange('blockGroups', v)}
       />
       <Switch
         id="layer-stations"
@@ -72,13 +81,13 @@ export default function ControlPanel({
       <Switch
         id="layer-routes"
         label="Route layer"
-        hint={selectedGEOID ? ' · selected tract' : ' · click a tract'}
+        hint={selectedBlockGroupId ? ' · 5 nearest DCFC routes' : selectedGEOID ? ' · selected tract' : ' · click a block group'}
         checked={layers.routes}
         onChange={(v) => onLayerChange('routes', v)}
       />
       <Switch
         id="layer-all-routes"
-        label={`All ${summary.routes.toLocaleString()} routes (green)`}
+        label={`All ${summary.routes.toLocaleString()} tract routes (green)`}
         checked={layers.allRoutes}
         onChange={(v) => onLayerChange('allRoutes', v)}
         disabled={!layers.routes}
@@ -101,15 +110,20 @@ export default function ControlPanel({
 
       <div className="cr-data-note">
         <div>
+          <strong>{summary.blockGroups.toLocaleString()}</strong> block groups
+        </div>
+        <div>
           <strong>{summary.tracts.toLocaleString()}</strong> tracts
         </div>
         <div>
           <strong>{summary.stations.toLocaleString()}</strong> stations
         </div>
-        <div>
-          <strong>{summary.catchments.toLocaleString()}</strong> catchments
-        </div>
       </div>
+      <p className="cr-control-note">
+        The eight block groups are synthetic: no block-group source data were available, so Census Tract
+        2134.01 was subdivided and its ACS counts apportioned by area. Drive times for block groups are
+        straight-line estimates, not routed, and are disclosed in the map legend.
+      </p>
       <p className="cr-control-note">
         Free-flow drive times, no real-time traffic. A port reachable from several tracts is counted in each
         tract, so do not sum accessible ports across tracts.

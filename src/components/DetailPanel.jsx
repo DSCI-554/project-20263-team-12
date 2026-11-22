@@ -9,7 +9,7 @@ function Row({ label, value, strong }) {
   );
 }
 
-export default function DetailPanel({ tract, station, catchment, metric, medians, totalTracts, onClear }) {
+export default function DetailPanel({ tract, blockGroup, station, catchment, metric, medians, totalTracts, onClear }) {
   if (station) {
     const tractCount = catchment ? catchment.tractSet.size : 0;
     const share = totalTracts ? Math.round((tractCount / totalTracts) * 100) : 0;
@@ -25,7 +25,8 @@ export default function DetailPanel({ tract, station, catchment, metric, medians
         <Row label="DC fast ports" value={fmtInt(p['EV DC Fast Count'])} strong />
         <Row label="Network" value={p['EV Network'] ?? '—'} />
         <Row label="Connectors" value={p['EV Connector Types'] ?? '—'} />
-        <Row label="Access hours" value={p['Access Days Time'] ?? '24/7 or not reported'} />
+        <Row label="Access hours" value={p['Access Days Time'] ?? 'Not reported'} />
+        <Row label="Reported price" value={p['EV Pricing'] ?? 'Not reported'} />
         <Row label="Last confirmed" value={(p['Date Last Confirmed'] ?? '').slice(0, 10) || '—'} />
 
         <div className="cr-detail-section">15-minute catchment</div>
@@ -44,6 +45,60 @@ export default function DetailPanel({ tract, station, catchment, metric, medians
             the 10-mile study buffer, so the empty catchment is expected rather than an error.
           </div>
         )}
+        <button type="button" className="btn btn-sm btn-outline-light w-100 mt-2" onClick={onClear}>
+          Clear selection
+        </button>
+      </div>
+    );
+  }
+
+  if (blockGroup) {
+    const p = blockGroup.properties;
+    const renterDelta = p.renter_percent - medians.renter;
+    const mfDelta = p.multifamily_5plus_percent - medians.multifamily;
+
+    return (
+      <div className="cr-detail">
+        <div className="cr-detail-kicker">Selected block group</div>
+        <h6 className="cr-detail-title">{p.NAMELSAD}</h6>
+        <div className="cr-detail-sub">
+          GEOID {p.GEOID} · <span className="cr-synthetic-badge">Synthetic</span>
+        </div>
+
+        <div className="cr-metric-hero">
+          <span className="cr-hero-chip" style={{ background: colorCss(metric, p[metric.id]) }} />
+          <div>
+            <div className="cr-hero-value">{formatValue(metric, p[metric.id])}</div>
+            <div className="cr-hero-label">{metric.label}</div>
+          </div>
+        </div>
+
+        <div className="cr-detail-section">Nearest DCFC (estimated)</div>
+        <Row label="Station" value={p.nearest_station_name ?? 'None'} />
+        <Row label="Drive time" value={fmtMin(p.travel_time_min)} strong />
+        <Row label="Straight-line distance" value={fmtMi(p.route_distance_mi)} />
+
+        <div className="cr-detail-section">Reachable supply</div>
+        <Row label="Stations ≤5 min" value={fmtInt(p.stations_5min)} />
+        <Row label="Ports ≤5 min" value={fmtInt(p.ports_5min)} />
+        <Row label="Stations ≤10 min" value={fmtInt(p.stations_10min)} />
+        <Row label="Ports ≤15 min" value={fmtInt(p.ports_15min)} strong />
+
+        <div className="cr-detail-section">Demand context</div>
+        <Row label="Population" value={fmtInt(p.population)} />
+        <Row
+          label="Renter share"
+          value={`${fmtPct(p.renter_percent)} (${renterDelta >= 0 ? '+' : ''}${renterDelta.toFixed(1)} pts vs city)`}
+        />
+        <Row
+          label="Multifamily 5+ share"
+          value={`${fmtPct(p.multifamily_5plus_percent)} (${mfDelta >= 0 ? '+' : ''}${mfDelta.toFixed(1)} pts vs city)`}
+        />
+        <p className="cr-detail-note">
+          Derived by subdividing Census Tract 2134.01 into eight synthetic block groups and apportioning the
+          tract's ACS counts by area, with disclosed small variation. Drive times use a straight-line
+          minutes-per-mile model calibrated to the tract's routed time, not OSM routing.
+        </p>
         <button type="button" className="btn btn-sm btn-outline-light w-100 mt-2" onClick={onClear}>
           Clear selection
         </button>
@@ -106,8 +161,9 @@ export default function DetailPanel({ tract, station, catchment, metric, medians
     <div className="cr-detail cr-empty">
       <div className="cr-detail-kicker">Nothing selected</div>
       <p>
-        Click a tract to see its nearest station, drive time and reachable supply. Click a pink station dot to
-        highlight every tract inside its 15-minute catchment.
+        Click a block group to pick a residential origin and list nearby DCFC options. Click a pink station dot
+        to highlight every tract inside its 15-minute catchment. Block groups exist for Tract 2134.01; other
+        tracts keep their original tract detail.
       </p>
       <ul className="cr-empty-list">
         <li>Choropleth: {metric.label.toLowerCase()}</li>

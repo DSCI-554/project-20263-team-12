@@ -2,17 +2,31 @@ import { useEffect, useMemo, useState } from 'react';
 import ControlPanel from '../components/ControlPanel';
 import ComparisonChart from '../components/ComparisonChart';
 import DetailPanel from '../components/DetailPanel';
-import Legend from '../components/Legend';
 import MapView from '../components/MapView';
+import NearbyPanel from '../components/NearbyPanel';
 import { loadReachabilityData } from '../lib/data';
 import { DEFAULT_METRIC, METRICS } from '../lib/metrics';
+import {
+  allConnectorTokens,
+  buildNearbyOptions,
+  countWithin,
+} from '../lib/stations';
 
 const INITIAL_LAYERS = {
-  choropleth: true,
+  tracts: true,
+  blockGroups: true,
   stations: true,
   routes: true,
   allRoutes: false,
   catchment: true,
+};
+
+export const INITIAL_FILTERS = {
+  maxTravel: 15,
+  minPorts: 0,
+  connector: 'any',
+  open24: false,
+  pricingOnly: false,
 };
 
 function median(values) {
@@ -25,12 +39,15 @@ function median(values) {
 export default function ReachabilityPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [progress, setProgress] = useState({ done: 0, total: 5 });
+  const [progress, setProgress] = useState({ done: 0, total: 8 });
   const [metricId, setMetricId] = useState(DEFAULT_METRIC);
   const [layers, setLayers] = useState(INITIAL_LAYERS);
   const [selectedGEOID, setSelectedGEOID] = useState(null);
+  const [selectedBlockGroupId, setSelectedBlockGroupId] = useState(null);
   const [selectedStationId, setSelectedStationId] = useState(null);
   const [brushGeoids, setBrushGeoids] = useState(() => new Set());
+  const [sort, setSort] = useState('nearest');
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
 
   useEffect(() => {
     let alive = true;
@@ -54,14 +71,51 @@ export default function ReachabilityPage() {
   }, [data]);
 
   const selectedTract = data && selectedGEOID ? data.tractByGeoid.get(String(selectedGEOID)) : null;
+  const selectedBlockGroup = data && selectedBlockGroupId
+    ? data.blockGroupByGeoid.get(String(selectedBlockGroupId))
+    : null;
   const selectedStation = data && selectedStationId ? data.stationById.get(String(selectedStationId)) : null;
   const catchment = data && selectedStationId ? data.catchmentByStation.get(String(selectedStationId)) : null;
+
+  const blockGroupOptions = useMemo(() => {
+    if (!data || !selectedBlockGroupId) return [];
+    return data.optionsByBlockGroup.get(String(selectedBlockGroupId)) ?? [];
+  }, [data, selectedBlockGroupId]);
+
+  const nearbyRows = useMemo(() => {
+    if (!data || !selectedBlockGroup) return [];
+    return buildNearbyOptions({
+      options: blockGroupOptions,
+      stationById: data.stationById,
+      sort,
+      filters,
+    });
+  }, [data, selectedBlockGroup, blockGroupOptions, sort, filters]);
+
+  const candidateStationIds = useMemo(
+    () => new Set(nearbyRows.map((row) => String(row.station_id))),
+    [nearbyRows],
+  );
+
+  const connectorOptions = useMemo(
+    () => (data ? allConnectorTokens(data.stations.features) : []),
+    [data],
+  );
 
   const handleLayerChange = (key, value) => setLayers((prev) => ({ ...prev, [key]: value }));
 
   const handleSelectTract = (geoid) => {
     setSelectedGEOID(geoid);
+    setSelectedBlockGroupId(null);
     setSelectedStationId(null);
+    setLayers((prev) => ({ ...prev, routes: true }));
+  };
+
+  const handleSelectBlockGroup = (geoid) => {
+    setSelectedBlockGroupId(geoid);
+    setSelectedGEOID(null);
+    setSelectedStationId(null);
+    setFilters((prev) => ({ ...prev, maxTravel: 15 }));
     setLayers((prev) => ({ ...prev, routes: true }));
   };
 
@@ -73,6 +127,7 @@ export default function ReachabilityPage() {
 
   const handleReset = () => {
     setSelectedGEOID(null);
+    setSelectedBlockGroupId(null);
     setSelectedStationId(null);
     setBrushGeoids(new Set());
   };
@@ -120,34 +175,59 @@ export default function ReachabilityPage() {
           layers={layers}
           onLayerChange={handleLayerChange}
           selectedGEOID={selectedGEOID}
+          selectedBlockGroupId={selectedBlockGroupId}
           selectedStationId={selectedStationId}
           onReset={handleReset}
           summary={data.summary}
+          blockGroupMeta={data.blockGroupMeta}
         />
-        <Legend metric={metric} />
+        <p className="cr-control-note cr-left-note">
+          Legend, origin and candidate-station symbols now sit in the map's top-right corner.
+        </p>
       </aside>
 
       <main className="cr-col cr-col-map">
         <MapView
           data={data}
           metric={metric}
-          showChoropleth={layers.choropleth}
+          showTracts={layers.tracts}
+          showBlockGroups={layers.blockGroups}
           showStations={layers.stations}
           showRoutes={layers.routes}
           showAllRoutes={layers.allRoutes}
           showCatchment={layers.catchment}
           selectedGEOID={selectedGEOID}
+          selectedBlockGroupId={selectedBlockGroupId}
           selectedStationId={selectedStationId}
+          candidateStationIds={candidateStationIds}
           brushGeoids={brushGeoids}
           onSelectTract={handleSelectTract}
+          onSelectBlockGroup={handleSelectBlockGroup}
           onSelectStation={handleSelectStation}
           onClearSelection={handleReset}
         />
       </main>
 
       <aside className="cr-col cr-col-right">
+        {selectedBlockGroup ? (
+          <NearbyPanel
+            blockGroup={selectedBlockGroup}
+            rows={nearbyRows}
+            optionsCount={countWithin(blockGroupOptions, filters.maxTravel)}
+            filters={filters}
+            onFiltersChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+            sort={sort}
+            onSortChange={setSort}
+            selectedStationId={selectedStationId}
+            onSelectStation={handleSelectStation}
+            connectorOptions={connectorOptions}
+            onClearFilters={() => setFilters(INITIAL_FILTERS)}
+            onClearSelection={handleReset}
+          />
+        ) : null}
         <DetailPanel
           tract={selectedTract}
+          blockGroup={selectedBlockGroup}
           station={selectedStation}
           catchment={catchment}
           metric={metric}

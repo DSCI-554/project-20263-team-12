@@ -402,3 +402,47 @@ The AFDC website-generated filename used a November 5, 2026 snapshot date, while
 10. Reachable station and port counts measure potential nearby supply, not guaranteed charger availability.
 11. The same charging supply can be reachable from multiple tracts, so accessible port counts should not be summed across tracts as if they were unique ports.
 12. CEC and AFDC totals should not be combined because their definitions and update schedules differ.
+---
+
+## Synthetic Block Groups (Member 2 Origin Picker)
+
+No census block-group boundary file or block-group ACS table is part of the approved data
+handoff, and none was present in the project workspace. To demonstrate the resident origin
+picker without inventing a hidden data source, `scripts/generate_block_groups.mjs` derives eight
+synthetic block groups inside Census Tract 2134.01 (GEOID `06037213401`, ACS population 4,457):
+
+- The tract polygon is clipped into a 4 x 2 grid in longitude/latitude space.
+- Population, occupied units, renter units, total units and multifamily 5+ units are apportioned
+  by polygon area, with a small deterministic variation so the eight units are distinguishable.
+  The eight populations sum to the tract total.
+- Each block-group origin is the bounding-box centre of its polygon.
+- Initial estimates use `great-circle miles x 2.277 minutes/mile`, calibrated so the tract
+  centre reproduces the tract layer's routed nearest-station time (2.37 min).
+- `scripts/compute_block_group_routes.mjs` then routes the twelve nearest stations with OSRM,
+  keeps the five fastest, and recalibrates each block group's remaining estimates with the median
+  routed minutes per straight-line mile (about 3.5-3.9 in this downtown area).
+- `la_block_group_station_options.json` stores each origin's distance and travel time to every
+  station within 15 minutes; routed entries are marked `routed: true`.
+
+These records are labelled `synthetic: true` in the GeoJSON, shown as "Synthetic" in the detail
+panel, and disclosed in the map legend and control panel. They are a demonstration device, not an
+obtained dataset: do not use them for inference, and do not describe them as census observations.
+Replacing them later only requires a real block-group GeoJSON with the same field names plus
+regenerated station options.
+
+
+### Routed block-group paths
+
+`scripts/compute_block_group_routes.mjs` routes the eight nearest straight-line
+stations from every synthetic block-group origin with the public OSRM demo server
+(car profile), keeps the five fastest by routed duration, and writes
+`data/processed/la_block_group_routes.geojson` (40 features, five per block group).
+The same run replaces those five entries in `la_block_group_station_options.json`
+with the routed duration and distance and marks them `routed: true`; all other
+options keep the straight-line estimate and show an `est.` badge in the panel.
+
+The geometry is the real OSM road network returned by OSRM. Durations are
+free-flow car estimates with no traffic, queues, outages or charger reliability.
+The OSRM demo server is a public best-effort service; the output is cached in the
+repository so the deployed app does not call it at runtime. Re-running the script
+requires network access and polite rate limiting (it pauses between requests).

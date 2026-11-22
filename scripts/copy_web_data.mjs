@@ -11,6 +11,9 @@ const dest = join(root, 'public', 'data');
 
 const FILES = [
   'la_census_tracts_access_metrics.geojson',
+  'la_block_groups.geojson',
+  'la_block_group_station_options.json',
+  'la_block_group_routes.geojson',
   'la_dcfc_stations_snapped.geojson',
   'la_tract_nearest_dcfc_routes.geojson',
   'station_catchments_15min.json',

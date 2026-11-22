@@ -2,6 +2,9 @@ const BASE = import.meta.env.BASE_URL;
 
 export const FILES = {
   tracts: 'la_census_tracts_access_metrics.geojson',
+  blockGroups: 'la_block_groups.geojson',
+  blockGroupOptions: 'la_block_group_station_options.json',
+  blockGroupRoutes: 'la_block_group_routes.geojson',
   stations: 'la_dcfc_stations_snapped.geojson',
   routes: 'la_tract_nearest_dcfc_routes.geojson',
   catchments: 'station_catchments_15min.json',
@@ -52,14 +55,40 @@ export async function loadReachabilityData(onProgress = () => {}) {
     tractByGeoid.set(String(f.properties.GEOID), f);
   });
 
+  const blockGroupByGeoid = new Map();
+  data.blockGroups.features.forEach((f) => {
+    blockGroupByGeoid.set(String(f.properties.GEOID), f);
+  });
+
+  const optionsByBlockGroup = new Map();
+  Object.entries(data.blockGroupOptions.by_block_group ?? {}).forEach(([geoid, list]) => {
+    optionsByBlockGroup.set(String(geoid), list);
+  });
+
+  const blockGroupRoutesByGeoid = new Map();
+  data.blockGroupRoutes.features.forEach((feature) => {
+    const geoid = String(feature.properties.block_group);
+    if (!blockGroupRoutesByGeoid.has(geoid)) blockGroupRoutesByGeoid.set(geoid, []);
+    blockGroupRoutesByGeoid.get(geoid).push(feature);
+  });
+  blockGroupRoutesByGeoid.forEach((list) => {
+    list.sort((a, b) => a.properties.travel_time_min - b.properties.travel_time_min);
+  });
+
   return {
     ...data,
     routesByGeoid,
     catchmentByStation,
     stationById,
     tractByGeoid,
+    blockGroupByGeoid,
+    optionsByBlockGroup,
+    blockGroupRoutesByGeoid,
+    blockGroupMeta: data.blockGroups.metadata ?? {},
+    optionMeta: data.blockGroupOptions.metadata ?? {},
     summary: {
       tracts: data.tracts.features.length,
+      blockGroups: data.blockGroups.features.length,
       stations: data.stations.features.length,
       catchments: catchmentByStation.size,
       emptyCatchments: [...catchmentByStation.values()].filter((c) => c.tractSet.size === 0).length,
