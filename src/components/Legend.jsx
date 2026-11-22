@@ -35,7 +35,7 @@ export default function Legend({ metric }) {
             ))}
           </div>
           <div className="cr-bivariate-reading">
-            <strong>Priority areas</strong> have a high renter-occupied housing share but low shared DCFC supply reachable within 15 minutes.
+            <strong>Priority:</strong> high renter share and low shared DCFC supply within 15 minutes.
           </div>
           <div className="cr-legend-inline"><span className="cr-legend-swatch" style={{ background: `rgb(${NO_DATA_COLOR.slice(0, 3).join(',')})` }} /> No renter-household data</div>
         </div>
