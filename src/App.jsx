@@ -1,27 +1,12 @@
 import { useEffect, useState } from 'react';
 import ReachabilityPage from './pages/ReachabilityPage';
-import PrimaryPage from './pages/PrimaryPage';
-
-const currentPage = () => window.location.hash === '#need-supply' ? 'need-supply' : 'reachability';
 
 export default function App() {
   const [showAbout, setShowAbout] = useState(false);
-  const [page, setPage] = useState(currentPage);
-  const [visitedPrimary, setVisitedPrimary] = useState(() => currentPage() === 'need-supply');
 
   useEffect(() => {
-    const syncPage = () => {
-      const next = currentPage();
-      setPage(next);
-      if (next === 'need-supply') setVisitedPrimary(true);
-    };
-    window.addEventListener('hashchange', syncPage);
-    return () => window.removeEventListener('hashchange', syncPage);
+    document.title = 'ChargeReach LA · Need, supply and routes';
   }, []);
-
-  useEffect(() => {
-    document.title = `ChargeReach LA · ${page === 'need-supply' ? 'Need vs. supply' : 'Reachability map'}`;
-  }, [page]);
 
   return (
     <div className="cr-app">
@@ -36,13 +21,10 @@ export default function App() {
           </span>
           <div>
             <div className="cr-brand-title">ChargeReach LA</div>
-            <div className="cr-brand-sub">Public DC fast charging reachability · City of Los Angeles</div>
+            <div className="cr-brand-sub">Potential need, shared DCFC supply and driving routes · City of Los Angeles</div>
           </div>
         </div>
         <div className="cr-header-right">
-          <span className="badge cr-badge">Driving</span>
-          <span className="badge cr-badge">15 min</span>
-          <span className="badge cr-badge">DC Fast</span>
           <button
             type="button"
             className="btn btn-sm btn-outline-light"
@@ -58,44 +40,28 @@ export default function App() {
       {showAbout ? (
         <div className="cr-about" id="data-method" role="region" aria-label="Data and method">
           <p>
-            Drive times are computed offline on the OpenStreetMap drivable network from an internal representative
-            point in each census tract to every public, open DC fast charging station in a 10-mile buffer around
-            the City of Los Angeles. Stations come from the U.S. Department of Energy Alternative Fuels Data
-            Center (retrieved 2026-11-04); demographics come from 2024 ACS 5-year tract estimates; tracts and the
-            city boundary come from Census TIGER/Line 2024.
+            The primary measure combines potential charging need (renter-occupied housing share) with 2SFCA shared
+            supply. Each station's reported ports are divided among renter households in all populated Census block
+            groups that can reach it within 15 minutes. Driving times and routes are computed offline on the directed
+            OpenStreetMap drivable network from population-informed residential origins.
           </p>
           <p className="mb-0">
-            Times are free-flow estimates without real-time traffic or queueing. A port reachable from several
-            tracts is counted in each of them, so accessible ports must not be summed across tracts. Stations
-            outside the city can still serve city tracts because the study area keeps a 10-mile buffer. A station
-            catchment is every tract that can drive to that station within 15 minutes, which at free-flow speeds
-            means catchments overlap and can extend several miles past the station's neighbourhood.
+            Stations come from AFDC; demographics come from the 2024 ACS; block groups, populated origin blocks and
+            the city boundary come from Census TIGER/Line. Times are free-flow estimates without live traffic,
+            queues or outages. Reported ports are installed capacity, not live availability. Stations outside the
+            city can serve city residents through the 10-mile network buffer.
           </p>
         </div>
       ) : null}
 
-      <nav className="cr-navigation nav" aria-label="Visualization pages">
-        <a className={`nav-link ${page === 'need-supply' ? 'active' : ''}`} href="#need-supply"
-          aria-current={page === 'need-supply' ? 'page' : undefined}>
-          <span>01</span> Need vs. supply <small>Design preview</small>
-        </a>
-        <a className={`nav-link ${page === 'reachability' ? 'active' : ''}`} href="#reachability"
-          aria-current={page === 'reachability' ? 'page' : undefined}>
-          <span>02</span> Reachability map <small>Interactive</small>
-        </a>
-      </nav>
-
       <div id="page-content" className="cr-page-host" tabIndex={-1}>
-        <section className="cr-page" hidden={page !== 'need-supply'} aria-label="Need vs. supply">
-          {visitedPrimary && <PrimaryPage />}
-        </section>
-        <section className="cr-page" hidden={page !== 'reachability'} aria-label="Reachability map">
+        <section className="cr-page" aria-label="Need, shared supply and reachability dashboard">
           <ReachabilityPage />
         </section>
       </div>
 
       <footer className="cr-footer">
-        DSCI 554 · Team 12 · pre-submission build · computed reachability, not a live availability feed
+        DSCI 554 · Team 12 · final dashboard · computed accessibility, not a live availability feed
       </footer>
     </div>
   );

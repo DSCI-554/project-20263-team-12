@@ -31,6 +31,64 @@ const INITIAL_VIEW_STATE = {
 };
 
 const DIM_RGBA = [70, 76, 88, 45];
+const ROAD_COLORS = {
+  freeway: [239, 68, 68, 255],
+  major: [249, 115, 22, 255],
+  local: [56, 189, 248, 255],
+};
+
+function routeSegments(feature) {
+  if (!feature?.properties?.road_segments) return [];
+  const coordinates = feature.geometry.coordinates;
+  return feature.properties.road_segments
+    .map(([roadClass, startIndex, endIndex, distanceM, roadRef, roadName]) => ({
+      road_class: roadClass,
+      start_index: startIndex,
+      end_index: endIndex,
+      distance_m: distanceM,
+      road_ref: roadRef,
+      road_name: roadName,
+      path: coordinates.slice(startIndex, endIndex + 1),
+      route: feature.properties,
+    }))
+    .filter((segment) => segment.path.length > 1);
+}
+
+function routeSummary(feature) {
+  const segments = routeSegments(feature).map((segment) => ({
+    ...segment,
+    label: segment.road_class === 'local'
+      ? 'Local streets'
+      : segment.road_ref || segment.road_name || (segment.road_class === 'freeway' ? 'Freeway' : 'Major road'),
+  }));
+  const merged = [];
+  segments.forEach((segment) => {
+    const previous = merged.at(-1);
+    if (previous && previous.road_class === segment.road_class && previous.label === segment.label) {
+      previous.distance_m += segment.distance_m;
+    } else {
+      merged.push({ ...segment });
+    }
+  });
+  if (merged.length <= 6) return { steps: merged, omitted: 0 };
+  const middleIndexes = merged.slice(1, -1)
+    .map((segment, offset) => {
+      const named = Boolean(segment.road_ref || segment.road_name);
+      const priority = segment.road_class === 'freeway' && named
+        ? 3
+        : segment.road_class === 'major' && named ? 2 : segment.road_class === 'freeway' ? 1 : 0;
+      return { index: offset + 1, priority, distance: segment.distance_m };
+    })
+    .sort((a, b) => b.priority - a.priority || b.distance - a.distance)
+    .slice(0, 4)
+    .map((entry) => entry.index)
+    .sort((a, b) => a - b);
+  const selectedIndexes = [0, ...middleIndexes, merged.length - 1];
+  return {
+    steps: selectedIndexes.map((index) => merged[index]),
+    omitted: merged.length - selectedIndexes.length,
+  };
+}
 
 function featureCenter(feature) {
   const ring = feature.geometry.type === 'Polygon'
@@ -73,11 +131,7 @@ function boundsOf(features) {
 }
 
 function fitBoundsFor(data) {
-  const features = [
-    ...(data.blockGroups?.features ?? []),
-    ...(data.blockGroupRoutes?.features ?? []),
-  ];
-  return boundsOf(features);
+  return boundsOf(data.blockGroups?.features ?? []);
 }
 
 function zoomForBounds(bounds, width, height) {
@@ -120,23 +174,30 @@ function tractTooltip(feature, metric) {
 function blockGroupTooltip(feature, metric) {
   const p = feature.properties;
   const metricRow = `<tr><td>${metric.shortLabel}</td><td class="num">${formatValue(metric, p[metric.id])}</td></tr>`;
+  const primaryRows = metric.id === 'need_supply_class'
+    ? `<tr><td>Renter households</td><td class="num">${fmtInt(p.renter_occupied_units)}</td></tr>
+       <tr><td>Shared supply</td><td class="num">${Number(p.shared_supply_ports_per_1k_renter_hh).toFixed(2)} / 1k renter HH</td></tr>
+       <tr><td>Priority gap</td><td class="num">${p.priority_gap ? 'High need / low supply' : 'No'}</td></tr>`
+    : '';
   return `
     <div class="cr-tip-head">
       <span class="cr-swatch" style="background: rgb(${colorForValue(metric, p[metric.id], 255)
         .slice(0, 3)
         .join(',')})"></span>
       <div>
-        <div class="cr-tip-title">${p.NAMELSAD}</div>
-        <div class="cr-tip-sub">GEOID ${p.GEOID} &middot; synthetic origin</div>
+        <div class="cr-tip-title">${p.location_label ?? p.NAMELSAD}</div>
+        <div class="cr-tip-sub">${p.block_group_label ?? p.NAMELSAD}</div>
+        <div class="cr-tip-sub">GEOID ${p.GEOID} &middot; population-informed origin</div>
       </div>
     </div>
     <table class="cr-tip-table">
       ${metricRow}
+      ${primaryRows}
       <tr><td>Population</td><td class="num">${fmtInt(p.population)}</td></tr>
       <tr><td>Renter share</td><td class="num">${fmtPct(p.renter_percent)}</td></tr>
       <tr><td>Multifamily 5+ share</td><td class="num">${fmtPct(p.multifamily_5plus_percent)}</td></tr>
       <tr class="cr-sep"><td>Nearest station</td><td class="num">${fmtMin(p.travel_time_min)}</td></tr>
-      <tr><td>Estimated distance</td><td class="num">${fmtMi(p.route_distance_mi)}</td></tr>
+      <tr><td>Route distance</td><td class="num">${fmtMi(p.route_distance_mi)}</td></tr>
       <tr><td>Stations &le;5 / 15 min</td><td class="num">${fmtInt(p.stations_5min)} / ${fmtInt(p.stations_15min)}</td></tr>
       <tr><td>Ports &le;5 / 15 min</td><td class="num">${fmtInt(p.ports_5min)} / ${fmtInt(p.ports_15min)}</td></tr>
     </table>
@@ -155,7 +216,7 @@ function stationTooltip(feature) {
       </div>
     </div>
     <table class="cr-tip-table">
-      <tr><td>DC fast ports</td><td class="num">${fmtInt(p['EV DC Fast Count'])}</td></tr>
+      <tr><td>Reported DC fast ports</td><td class="num">${fmtInt(p['EV DC Fast Count'])}</td></tr>
       <tr><td>Network</td><td class="num">${p['EV Network'] ?? 'Not reported'}</td></tr>
       <tr><td>Connectors</td><td class="num">${p['EV Connector Types'] ?? 'Not reported'}</td></tr>
       <tr><td>Access hours</td><td class="num">${hoursText(feature)}</td></tr>
@@ -165,7 +226,6 @@ function stationTooltip(feature) {
   `;
 }
 
-/** Curved, dashed connector: a straight-line estimate, not a routed road path. */
 /** Tooltip for a routed block-group option. */
 function routeTooltip(feature) {
   const p = feature.properties;
@@ -174,16 +234,36 @@ function routeTooltip(feature) {
       <span class="cr-swatch cr-swatch-route"></span>
       <div>
         <div class="cr-tip-title">${p.station_name}</div>
-        <div class="cr-tip-sub">${p.block_group_name} &middot; routed option ${p.rank} of 5</div>
+        <div class="cr-tip-sub">${p.block_group_name} &middot; routed candidate</div>
       </div>
     </div>
     <table class="cr-tip-table">
       <tr><td>Estimated drive time</td><td class="num">${fmtMin(p.travel_time_min)}</td></tr>
       <tr><td>Route distance</td><td class="num">${fmtMi(p.distance_mi)}</td></tr>
-      <tr><td>DC fast ports</td><td class="num">${fmtInt(p.ports)}</td></tr>
+      <tr><td>Reported DC fast ports</td><td class="num">${fmtInt(p.ports)}</td></tr>
       <tr><td>Network</td><td class="num">${p.network ?? 'Not reported'}</td></tr>
     </table>
-    <div class="cr-tip-foot">OSRM car route from the block-group origin &middot; free-flow estimate</div>
+    <div class="cr-tip-foot">Directed OSM car route from the block-group origin &middot; free-flow estimate</div>
+  `;
+}
+
+function roadSegmentTooltip(segment) {
+  const roadLabel = segment.road_class === 'freeway'
+    ? 'Freeway'
+    : segment.road_class === 'major' ? 'Major road' : 'Local street';
+  const roadName = segment.road_ref || segment.road_name || 'Name not reported';
+  return `
+    <div class="cr-tip-head">
+      <span class="cr-swatch" style="background: rgb(${ROAD_COLORS[segment.road_class].slice(0, 3).join(',')})"></span>
+      <div>
+        <div class="cr-tip-title">${roadLabel}</div>
+        <div class="cr-tip-sub">${roadName}</div>
+      </div>
+    </div>
+    <table class="cr-tip-table">
+      <tr><td>Segment distance</td><td class="num">${fmtMi(segment.distance_m / 1609.344)}</td></tr>
+      <tr><td>Destination</td><td class="num">${segment.route.station_name}</td></tr>
+    </table>
   `;
 }
 
@@ -200,6 +280,7 @@ export default function MapView({
   selectedStationId,
   selectedBlockGroupId,
   candidateStationIds,
+  blockGroupRoutes,
   brushGeoids,
   onSelectTract,
   onSelectBlockGroup,
@@ -320,7 +401,7 @@ export default function MapView({
   }, [selectedGEOID, data]);
 
   const catchment = selectedStationId ? data.catchmentByStation.get(String(selectedStationId)) : null;
-  const catchmentSet = catchment?.tractSet ?? null;
+  const catchmentSet = catchment?.blockGroupSet ?? null;
   const hasCatchment = Boolean(showCatchment && catchmentSet && catchmentSet.size > 0);
   const hasBrush = brushGeoids && brushGeoids.size > 0;
 
@@ -328,9 +409,9 @@ export default function MapView({
     if (!catchmentSet || catchmentSet.size === 0) return null;
     return {
       type: 'FeatureCollection',
-      features: data.tracts.features.filter((f) => catchmentSet.has(String(f.properties.GEOID))),
+      features: data.blockGroups.features.filter((f) => catchmentSet.has(String(f.properties.GEOID))),
     };
-  }, [catchmentSet, data.tracts]);
+  }, [catchmentSet, data.blockGroups]);
 
   const selectedRoute = selectedGEOID ? data.routesByGeoid.get(String(selectedGEOID)) : null;
   const selectedTract = selectedGEOID ? data.tractByGeoid.get(String(selectedGEOID)) : null;
@@ -341,17 +422,20 @@ export default function MapView({
   const originPoint = selectedBlockGroup
     ? [selectedBlockGroup.properties.origin_lon, selectedBlockGroup.properties.origin_lat]
     : null;
-  const routedOptions = selectedBlockGroupId
-    ? data.blockGroupRoutesByGeoid.get(String(selectedBlockGroupId)) ?? []
-    : [];
+  const routedOptions = selectedBlockGroupId ? blockGroupRoutes : [];
   const highlightedRoute = selectedStationId
     ? routedOptions.find((route) => String(route.properties.station_id) === String(selectedStationId))
+    : null;
+  const activeBlockGroupRoute = selectedStationId ? highlightedRoute ?? null : routedOptions[0] ?? null;
+  const selectedRoadSegments = selectedStationId ? routeSegments(activeBlockGroupRoute) : [];
+  const selectedRouteSummary = selectedStationId && activeBlockGroupRoute
+    ? routeSummary(activeBlockGroupRoute)
     : null;
 
   const layers = [];
 
-  // The full tract choropleth is the original citywide layer; the synthetic block
-  // groups are a second, separately toggled layer drawn on top of Tract 2134.01.
+  // Block groups are the primary analysis geography; the tract layer remains an
+  // optional comparison layer for the pre-submission methodology.
   if (showTracts) {
     layers.push(
       new GeoJsonLayer({
@@ -405,11 +489,12 @@ export default function MapView({
           : [12, 20, 34, 220]),
         getFillColor: (f) => {
           const p = f.properties;
-          if (hasCatchment && !catchmentSet.has(String(p.parent_tract))) return DIM_RGBA;
+          if (hasCatchment && !catchmentSet.has(String(p.GEOID))) return DIM_RGBA;
+          if (hasBrush && !brushGeoids.has(String(p.GEOID))) return DIM_RGBA;
           return colorForValue(metric, p[metric.id], 225);
         },
         updateTriggers: {
-          getFillColor: [metric.id, selectedStationId, showCatchment],
+          getFillColor: [metric.id, selectedStationId, showCatchment, brushGeoids],
           getLineColor: [selectedBlockGroupId],
         },
       }),
@@ -438,14 +523,13 @@ export default function MapView({
     );
   }
 
-  // Real road geometries from the selected block group to its five nearest
-  // stations, precomputed with OSRM. Hovering a path reports its drive time.
-  if (showRoutes && routedOptions.length) {
+  // Show one real road path at a time: nearest by default, selected candidate after a list click.
+  if (showRoutes && activeBlockGroupRoute) {
     const routeWidth = zoom >= 13 ? 4.5 : 3.5;
     layers.push(
       new PathLayer({
         id: 'block-group-routes-casing',
-        data: routedOptions,
+        data: [activeBlockGroupRoute],
         pickable: false,
         getPath: (f) => f.geometry.coordinates,
         getColor: [6, 16, 30, 220],
@@ -453,33 +537,32 @@ export default function MapView({
         widthUnits: 'pixels',
         widthMinPixels: routeWidth + 4,
       }),
-      new PathLayer({
-        id: 'block-group-routes',
-        data: routedOptions,
-        pickable: true,
-        autoHighlight: true,
-        highlightColor: [255, 255, 255, 235],
-        getPath: (f) => f.geometry.coordinates,
-        getColor: [56, 189, 248, 235],
-        getWidth: routeWidth,
-        widthUnits: 'pixels',
-        widthMinPixels: routeWidth,
-      }),
-    );
-    if (highlightedRoute) {
-      layers.push(
-        new PathLayer({
-          id: 'block-group-route-selected',
-          data: [highlightedRoute],
-          pickable: false,
-          getPath: (f) => f.geometry.coordinates,
-          getColor: [251, 191, 36, 255],
-          getWidth: routeWidth + 2,
+      selectedStationId && selectedRoadSegments.length
+        ? new PathLayer({
+          id: 'block-group-route-segments',
+          data: selectedRoadSegments,
+          pickable: true,
+          autoHighlight: true,
+          highlightColor: [255, 255, 255, 235],
+          getPath: (segment) => segment.path,
+          getColor: (segment) => ROAD_COLORS[segment.road_class] ?? ROAD_COLORS.local,
+          getWidth: routeWidth,
           widthUnits: 'pixels',
-          widthMinPixels: routeWidth + 2,
+          widthMinPixels: routeWidth,
+        })
+        : new PathLayer({
+          id: 'block-group-routes',
+          data: [activeBlockGroupRoute],
+          pickable: true,
+          autoHighlight: true,
+          highlightColor: [255, 255, 255, 235],
+          getPath: (f) => f.geometry.coordinates,
+          getColor: [56, 189, 248, 235],
+          getWidth: routeWidth,
+          widthUnits: 'pixels',
+          widthMinPixels: routeWidth,
         }),
-      );
-    }
+    );
   }
 
   if (showRoutes && showAllRoutes) {
@@ -649,6 +732,7 @@ export default function MapView({
       pointerEvents: 'none',
     };
     if (layer?.id === 'block-group-routes') return { html: routeTooltip(object), style };
+    if (layer?.id === 'block-group-route-segments') return { html: roadSegmentTooltip(object), style };
     if (layer?.id === 'stations') return { html: stationTooltip(object), style };
     if (layer?.id === 'block-groups') return { html: blockGroupTooltip(object, metric), style };
     if (layer?.id === 'tracts') return { html: tractTooltip(object, metric), style };
@@ -747,11 +831,44 @@ export default function MapView({
             <ul className="cr-legend-list cr-map-symbols">
               <li><span className="cr-sym cr-sym-origin" />Selected block-group origin</li>
               <li><span className="cr-sym cr-sym-candidate" />Candidate station (filtered list)</li>
-              <li><span className="cr-sym cr-sym-route" />Routed path to 5 nearest stations (hover for time)</li>
+              <li><span className="cr-sym cr-sym-route" />Routed path to {selectedStationId ? 'selected' : 'nearest'} station</li>
+              {selectedStationId && activeBlockGroupRoute ? (
+                <>
+                  <li><span className="cr-sym cr-road-freeway" />Freeway</li>
+                  <li><span className="cr-sym cr-road-major" />Major road</li>
+                  <li><span className="cr-sym cr-road-local" />Local street</li>
+                </>
+              ) : null}
               <li><span className="cr-sym cr-sym-station" />DCFC station</li>
             </ul>
+            {selectedRouteSummary ? (
+              <div className="cr-route-summary">
+                <div className="cr-route-summary-head">
+                  <span>Selected route</span>
+                  <strong>{fmtMin(activeBlockGroupRoute.properties.travel_time_min)} · {fmtMi(activeBlockGroupRoute.properties.distance_mi)}</strong>
+                </div>
+                <div className="cr-route-summary-destination">To {activeBlockGroupRoute.properties.station_name}</div>
+                <ol className="cr-route-steps">
+                  {selectedRouteSummary.steps.map((step, index) => (
+                    <li key={`${step.road_class}-${step.label}-${index}`}>
+                      <span className={`cr-route-step-line cr-road-${step.road_class}`} />
+                      <span className="cr-route-step-name">{step.label}</span>
+                      <span className="cr-route-step-distance">{fmtMi(step.distance_m / 1609.344)}</span>
+                    </li>
+                  ))}
+                </ol>
+                {selectedRouteSummary.omitted ? (
+                  <div className="cr-route-summary-more">+ {selectedRouteSummary.omitted} short connecting segments</div>
+                ) : null}
+              </div>
+            ) : null}
             <div className="cr-map-legend-note">
-              Block groups: Tract 2134.01 only, synthetic - {data.summary.blockGroups} units. The tract layer keeps all 1,108 routed tracts; block-group paths are OSRM car routes.
+              {data.summary.blockGroups.toLocaleString()} populated City of Los Angeles block groups.{' '}
+              {metric.id === 'need_supply_class'
+                ? 'Colors combine renter-household share (potential need) with 2SFCA shared reachable DCFC supply.'
+                : metric.id === 'travel_time_min'
+                  ? 'Colors use network travel time from a population-informed origin.'
+                  : 'Port counts are reported installed capacity, not live availability.'}
             </div>
           </>
         ) : null}
@@ -782,8 +899,8 @@ export default function MapView({
           type="button"
           className="btn btn-sm btn-dark"
           onClick={fitBlockGroups}
-          aria-label="Fit synthetic block groups"
-          title="Fit synthetic block groups (Tract 2134.01)"
+          aria-label="Fit block groups"
+          title="Fit City of Los Angeles block groups"
         >
           {'\u25CE'}
         </button>

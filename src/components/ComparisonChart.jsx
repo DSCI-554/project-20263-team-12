@@ -149,9 +149,9 @@ export default function ComparisonChart({
     <div className="cr-chart">
       <div className="cr-chart-head">
         <div>
-          <div className="cr-section-title mb-0">Comparison</div>
+          <div className="cr-section-title mb-0">Drive time vs. potential need</div>
           <div className="cr-chart-sub">
-            {points.length.toLocaleString()} tracts · r = {r === null ? '—' : r.toFixed(2)}
+            Each dot is a block group · {points.length.toLocaleString()} shown · correlation r = {r === null ? '—' : r.toFixed(2)}
           </div>
         </div>
         <div className="btn-group btn-group-sm" role="group" aria-label="Comparison variable">
@@ -244,13 +244,13 @@ export default function ComparisonChart({
       </svg>
 
       <div className="cr-chart-foot">
-        <span>Dot colour = drive-time class, matching the map</span>
+        <span>Farther right = longer drive · higher = larger {yMetric.shortLabel.toLowerCase()}</span>
         {brushActive ? (
           <button type="button" className="btn btn-sm btn-outline-info py-0" onClick={onClearBrush}>
             Clear brush ({brushGeoids.size})
           </button>
         ) : (
-          <span className="cr-chart-hint">Drag to brush · click a dot to select its tract</span>
+          <span className="cr-chart-hint">Drag to brush · click a dot to select its block group</span>
         )}
       </div>
     </div>

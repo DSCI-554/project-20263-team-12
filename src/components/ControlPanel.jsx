@@ -32,7 +32,7 @@ export default function ControlPanel({
   summary,
   blockGroupMeta,
 }) {
-  const groups = ['Access', 'Demand context'];
+  const groups = ['Primary analysis', 'Reachability', 'Potential charging need'];
 
   return (
     <div className="cr-controls">
@@ -44,7 +44,7 @@ export default function ControlPanel({
         aria-label="Choropleth measure"
       >
         {groups.map((group) => (
-          <optgroup key={group} label={group}>
+          <optgroup key={group} label={group.toUpperCase()}>
             {METRIC_LIST.filter((m) => m.group === group).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
@@ -53,21 +53,19 @@ export default function ControlPanel({
           </optgroup>
         ))}
       </select>
+      {metricId === 'need_supply_class' ? (
+        <p className="cr-primary-question">
+          <strong>Primary question:</strong> Where is potential public-charging need high but shared reachable DCFC supply low?
+        </p>
+      ) : null}
       <p className="cr-control-note">
         Driving · 15-minute threshold · DC fast charging · City of Los Angeles census block groups
       </p>
 
       <div className="cr-section-title mt-3">Layers</div>
       <Switch
-        id="layer-tracts"
-        label={`Tract choropleth (${summary.tracts.toLocaleString()})`}
-        checked={layers.tracts}
-        onChange={(v) => onLayerChange('tracts', v)}
-      />
-      <Switch
         id="layer-block-groups"
-        label="Block-group choropleth"
-        hint=" · Tract 2134.01"
+        label={`Block-group choropleth (${summary.blockGroups.toLocaleString()})`}
         checked={layers.blockGroups}
         onChange={(v) => onLayerChange('blockGroups', v)}
       />
@@ -81,16 +79,9 @@ export default function ControlPanel({
       <Switch
         id="layer-routes"
         label="Route layer"
-        hint={selectedBlockGroupId ? ' · 5 nearest DCFC routes' : selectedGEOID ? ' · selected tract' : ' · click a block group'}
+        hint={selectedBlockGroupId ? ` · ${selectedStationId ? 'selected' : 'nearest'} DCFC route` : selectedGEOID ? ' · selected tract' : ' · click a block group'}
         checked={layers.routes}
         onChange={(v) => onLayerChange('routes', v)}
-      />
-      <Switch
-        id="layer-all-routes"
-        label={`All ${summary.routes.toLocaleString()} tract routes (green)`}
-        checked={layers.allRoutes}
-        onChange={(v) => onLayerChange('allRoutes', v)}
-        disabled={!layers.routes}
       />
       <Switch
         id="layer-catchment"
@@ -100,7 +91,7 @@ export default function ControlPanel({
         onChange={(v) => onLayerChange('catchment', v)}
       />
       <p className="cr-hint-block">
-        A catchment holds every tract that can drive to the station within 15 minutes, so it can reach far beyond
+        A catchment holds every block group that can drive to the station within 15 minutes, so it can reach far beyond
         the station's neighbourhood.
       </p>
 
@@ -113,20 +104,16 @@ export default function ControlPanel({
           <strong>{summary.blockGroups.toLocaleString()}</strong> block groups
         </div>
         <div>
-          <strong>{summary.tracts.toLocaleString()}</strong> tracts
-        </div>
-        <div>
           <strong>{summary.stations.toLocaleString()}</strong> stations
         </div>
       </div>
       <p className="cr-control-note">
-        The eight block groups are synthetic: no block-group source data were available, so Census Tract
-        2134.01 was subdivided and its ACS counts apportioned by area. Drive times for block groups are
-        straight-line estimates, not routed, and are disclosed in the map legend.
+        Real 2024 Census block groups are limited to populated areas assigned to the City of Los Angeles.
+        Each origin is placed in a populated 2020 Census block, then snapped to the OSM driving network.
       </p>
       <p className="cr-control-note">
-        Free-flow drive times, no real-time traffic. A port reachable from several tracts is counted in each
-        tract, so do not sum accessible ports across tracts.
+        Free-flow drive times use no real-time traffic. Reported ports are installed capacity, not live
+        availability. A port reachable from several areas is counted in each area, so do not sum across areas.
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 // Copies only the web-facing processed files into public/data so the Vite build
 // (and the GitHub Pages deployment) ships a small asset bundle instead of the raw
 // 60+ MB shapefiles in data/raw.
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +21,11 @@ const FILES = [
   'la_tract_renter_supply.json',
   'primary_summary.json',
 ];
+
+const routeShards = readdirSync(src)
+  .filter((file) => /^la_block_group_routes_\d{2}\.geojson$/.test(file))
+  .sort();
+FILES.push(...routeShards);
 
 mkdirSync(dest, { recursive: true });
 

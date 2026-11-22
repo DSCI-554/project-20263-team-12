@@ -4,10 +4,14 @@
 const nf = new Intl.NumberFormat('en-US');
 
 const PALETTES = {
+  // Need increases down the 3x3 grid; shared supply increases across it.
+  needSupply: ['#e8e8e8', '#ace4e4', '#5ac8c8', '#dfb0d6', '#a5add3', '#5698b9', '#be64ac', '#8c62aa', '#3b4994'],
   // low drive time -> pale, high drive time -> deep red (long drive = poor access)
   travel: ['#ffffcc', '#ffeda0', '#fed976', '#feb24c', '#fd8d3c', '#fc4e2a', '#e31a1c', '#b10026'],
   // more supply -> deeper blue
   supply: ['#ffffd9', '#edf8b1', '#c7e9b4', '#7fcdbb', '#41b6c4', '#1d91c0', '#225ea8', '#0c2c84'],
+  // more residents -> deeper blue
+  population: ['#f7fbff', '#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#084594'],
   // demand context -> purple
   demand: ['#fcfbfd', '#efedf5', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#54278f'],
   // housing mix -> green
@@ -37,11 +41,25 @@ function samplePalette(palette, t) {
 export const NO_DATA_COLOR = [60, 66, 78, 90];
 
 export const METRICS = {
+  need_supply_class: {
+    id: 'need_supply_class',
+    label: 'Need vs. shared DCFC supply',
+    shortLabel: 'Need / shared supply',
+    group: 'Primary analysis',
+    type: 'bivariate',
+    palette: PALETTES.needSupply,
+    description: 'Potential need is renter-occupied housing share. Shared supply is a 2SFCA measure that divides each station’s reported ports among renter households in all block groups able to reach it within 15 minutes. Magenta identifies high-need, low-supply priority areas.',
+    format: (value) => {
+      const labels = ['Low need · low supply', 'Low need · medium supply', 'Low need · high supply', 'Medium need · low supply', 'Medium need · medium supply', 'Medium need · high supply', 'High need · low supply', 'High need · medium supply', 'High need · high supply'];
+      return labels[value] ?? 'No data';
+    },
+    valueLabel: 'need and shared supply',
+  },
   travel_time_min: {
     id: 'travel_time_min',
     label: 'Drive time to nearest DCFC',
     shortLabel: 'Drive time',
-    group: 'Access',
+    group: 'Reachability',
     type: 'threshold',
     palette: PALETTES.travel,
     unit: 'min',
@@ -49,16 +67,16 @@ export const METRICS = {
     classes: [0, 3, 5, 10, 15],
     legendLabels: ['0–3 min', '3–5 min', '5–10 min', '10–15 min'],
     description:
-      'Free-flow driving time from the area origin to the nearest public open DC fast charging station. Tract origins are routed on the OSM network; a synthetic block group uses its OSRM-routed nearest option, with calibrated straight-line estimates for the remaining options.',
+      'Estimated free-flow driving time from each population-informed block-group origin to the nearest reported public open DC fast charging station on the directed OSM road network.',
     format: (v) => `${v.toFixed(2)} min`,
     axisFormat: (v) => Number(v).toFixed(0),
     valueLabel: 'drive time',
   },
   ports_15min: {
     id: 'ports_15min',
-    label: 'DC fast ports within 15 min',
+    label: 'Reported DC fast ports within 15 min',
     shortLabel: 'Ports ≤ 15 min',
-    group: 'Access',
+    group: 'Reachability & supply',
     type: 'continuous',
     scale: 'sqrt',
     palette: PALETTES.supply,
@@ -66,16 +84,33 @@ export const METRICS = {
     domain: [0, 1600],
     ticks: [0, 400, 800, 1200, 1600],
     description:
-      'Number of DC fast charging ports in stations reachable within a 15-minute drive. Do not sum across tracts: one charger can serve many tracts.',
+      'Reported DC fast charging ports at stations reachable within a 15-minute free-flow drive. This is installed capacity, not live availability, and should not be summed across areas.',
     format: (v) => `${nf.format(Math.round(v))} ports`,
     axisFormat: (v) => nf.format(Math.round(v)),
     valueLabel: 'ports within 15 min',
+  },
+  population: {
+    id: 'population',
+    label: 'Population',
+    shortLabel: 'Population',
+    group: 'Potential charging need',
+    type: 'threshold',
+    palette: PALETTES.population,
+    unit: 'residents',
+    domain: [0, 14000],
+    classes: [0, 1000, 1500, 2000, 2500, Number.POSITIVE_INFINITY],
+    legendLabels: ['Under 1,000', '1,000–1,499', '1,500–1,999', '2,000–2,499', '2,500+'],
+    description:
+      '2024 ACS 5-year population estimate for each populated Census block group. Population indicates where residents are concentrated; it is not a measure of EV ownership.',
+    format: (v) => `${nf.format(Math.round(v))} residents`,
+    axisFormat: (v) => nf.format(Math.round(v)),
+    valueLabel: 'population',
   },
   stations_15min: {
     id: 'stations_15min',
     label: 'DCFC stations within 15 min',
     shortLabel: 'Stations ≤ 15 min',
-    group: 'Access',
+    group: 'Reachability & supply',
     type: 'continuous',
     scale: 'sqrt',
     palette: PALETTES.supply,
@@ -155,7 +190,7 @@ export const METRICS = {
     id: 'renter_percent',
     label: 'Renter-occupied housing share',
     shortLabel: 'Renter share',
-    group: 'Demand context',
+    group: 'Potential charging need',
     type: 'continuous',
     palette: PALETTES.demand,
     unit: '%',
@@ -171,7 +206,7 @@ export const METRICS = {
     id: 'multifamily_5plus_percent',
     label: 'Multifamily 5+ unit share',
     shortLabel: 'Multifamily 5+',
-    group: 'Demand context',
+    group: 'Potential charging need',
     type: 'continuous',
     palette: PALETTES.housing,
     unit: '%',
@@ -185,8 +220,14 @@ export const METRICS = {
   },
 };
 
-export const METRIC_LIST = Object.values(METRICS);
-export const DEFAULT_METRIC = 'travel_time_min';
+export const METRIC_LIST = [
+  METRICS.need_supply_class,
+  METRICS.travel_time_min,
+  METRICS.population,
+  METRICS.renter_percent,
+  METRICS.multifamily_5plus_percent,
+];
+export const DEFAULT_METRIC = 'need_supply_class';
 
 function classIndex(value, classes) {
   for (let i = classes.length - 1; i >= 0; i -= 1) {
@@ -199,6 +240,11 @@ function classIndex(value, classes) {
 export function colorForValue(metric, value, alpha = 210) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return NO_DATA_COLOR;
   const v = Number(value);
+
+  if (metric.type === 'bivariate') {
+    const color = hexToRgb(metric.palette[Math.max(0, Math.min(8, Math.round(v)))]);
+    return [...color, alpha];
+  }
 
   if (metric.type === 'threshold') {
     const i = classIndex(v, metric.classes);
@@ -214,6 +260,9 @@ export function colorForValue(metric, value, alpha = 210) {
 
 /** Legend rows: {color, label} for both threshold and continuous metrics. */
 export function legendItems(metric) {
+  if (metric.type === 'bivariate') {
+    return metric.palette.map((color, index) => ({ color, label: metric.format(index), value: index }));
+  }
   if (metric.type === 'threshold') {
     return metric.legendLabels.map((label, i) => ({
       label,

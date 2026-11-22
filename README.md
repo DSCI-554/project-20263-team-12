@@ -1,97 +1,110 @@
 # ChargeReach LA
 
-Public DC fast-charging need, shared supply and driving reachability in the City of Los Angeles.
-The React application lives at the repository root and uses Bootstrap, deck.gl and MapLibre.
+ChargeReach LA is an interactive dashboard for examining potential public DC fast-charging need, shared charging supply, and driving reachability across the City of Los Angeles. The application combines a primary need-versus-supply analysis with network-based routes and nearby-station choices in one React, deck.gl, and MapLibre interface.
 
-Public demonstration: [ChargeReach LA](https://dsci-554.github.io/project-20263-team-12/)
+Public dashboard: [ChargeReach LA](https://dsci-554.github.io/project-20263-team-12/)
 
-## Repository data policy
+## What the dashboard shows
 
-Raw or downloaded source data is not stored in Git. The following paths are intentionally ignored:
+The default view answers the primary question: **Where is potential charging need high but shared reachable DC fast-charging supply low?**
 
-- `data/raw/`: AFDC, Census TIGER/Line, ACS and CEC source downloads
-- `data/cache/`: the OSMnx HTTP cache and downloaded road-network GraphML
-- `public/data/`: generated browser assets copied from the approved processed-data allowlist
-- `dist/`: generated production build
+- **Potential need** is represented by the ACS renter-occupied housing share. It is a proxy for households that may be less able to install private home charging.
+- **Shared supply** is a two-step floating catchment area (2SFCA) measure of reported DC fast-charging ports per 1,000 renter households. Each station's installed ports are shared among renter households in all block groups that can reach it within a 15-minute estimated free-flow drive.
+- A 3-by-3 bivariate color matrix combines need and supply terciles. Magenta identifies high-need, low-supply priority areas.
+- Gray areas are labelled **No renter-household data**. They are not necessarily unpopulated; they cannot be classified because the denominator required by the primary measure is absent or zero.
 
-The repository keeps only the nine derived files that the deployed application loads. This keeps clones and deployments smaller while preserving a reproducible frontend build. Source provenance, download dates, filters and limitations are documented in [data/metadata.md](data/metadata.md).
+The same dashboard also supports reachability analysis:
 
-## Run locally
+- Estimated free-flow drive time to the nearest reported public/open DCFC station
+- A routed path from a selected residential origin to a selected station
+- Counts of reported stations and installed DC fast-charging ports reachable within 5, 10, and 15 minutes
+- Population, renter-occupied housing share, and multifamily 5+ unit share for demographic context
+- A nearby-station panel with travel time, distance, reported ports, connectors, network, access hours, and reported price when available
 
-Use the latest Node.js LTS (`nvm install && nvm use`, if nvm is installed).
+Users can select a block group, compare nearby stations by distance or reported port capacity, filter station choices, select a station, inspect the routed path, and view whether the route uses freeways, major roads, or local streets. Station catchments show which populated block groups can reach a selected station within 15 minutes.
+
+## Study area and spatial units
+
+The analysis contains:
+
+- 2,663 populated 2024 Census block groups assigned to the City of Los Angeles
+- 404 public, open stations with at least one reported DC fast-charging port inside the city boundary plus a 10-mile station and road-network buffer
+- A directed OpenStreetMap driving network with 136,336 nodes and 364,470 edges
+
+Each block-group origin is placed inside a populated 2020 Census block and then snapped to the nearest drivable OSM road node. This population-informed origin avoids routing from empty land inside a large polygon. The map also gives each area a readable location label such as `Near Columbus Avenue`, derived from the nearest named OSM road to its origin. This label is descriptive rather than an official neighborhood name; the formal block-group number, census tract, and GEOID remain available in the interface.
+
+## Run the dashboard locally
+
+Use the latest Node.js LTS release.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the Local URL printed by Vite (normally `http://localhost:5173/project-20263-team-12/`).
-The predev and prebuild hooks copy nine processed files into `public/data/`; Python routing and
-API keys are not required to run the frontend. Do not edit generated `public/data/` copies.
+Open the local URL printed by Vite, normally `http://localhost:5173/project-20263-team-12/`.
+
+Useful commands:
 
 ```bash
-npm run check        # copy assets, validate both datasets, build production output
-npm run preview      # serve dist at the printed repository-subpath URL
+npm run check    # copy web data, validate datasets, and build the production app
+npm run preview  # preview the production build
 ```
 
-## Rebuild the analysis data
+`public/data/` is generated from the approved files in `data/processed/`; do not edit its contents directly.
 
-Rebuilding the analysis is optional for frontend development because the nine web-facing derived files are committed under `data/processed/`. To reproduce the analysis from source data, first create the local Python environment:
+## Repository data policy
+
+Raw and downloaded data are not stored in Git. The following paths are ignored:
+
+- `data/raw/`: AFDC, Census, ACS, Decennial Census, and optional CEC downloads
+- `data/cache/`: the OSMnx road-network GraphML and request cache
+- `public/data/`: generated browser copies of processed assets
+- `dist/`: generated production build
+- `.venv/` and `node_modules/`: local dependencies
+
+Only processed assets required by the deployed application are tracked. Route data are split into 32 shards and loaded on demand, so the browser does not download every candidate route at startup. Source provenance, dates, filters, and limitations are documented in [data/metadata.md](data/metadata.md).
+
+## Reproduce the analysis
+
+Rebuilding the analysis is optional for frontend work because the web-facing processed assets are committed. To reproduce it, create a local Python environment:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+mkdir -p data/raw data/cache/osmnx
 ```
 
-### Obtain source data
+### Source data
 
-Create `data/raw/` locally. It is ignored by Git and must remain untracked.
-
-| Source data | Official source | Retrieval method | Local location |
+| Source | Purpose | Retrieval | Expected local path |
 | --- | --- | --- | --- |
-| AFDC Alternative Fuel Stations | [AFDC Data Downloads](https://afdc.energy.gov/data_download) | Manual CSV download using the filters below | `data/raw/alt_fuel_stations_110526.csv` |
-| 2024 TIGER/Line California places | [Download ZIP](https://www2.census.gov/geo/tiger/TIGER2024/PLACE/tl_2024_06_place.zip) | Manual download and extraction | `data/raw/tl_2024_06_place/` |
-| 2024 TIGER/Line California tracts | [Download ZIP](https://www2.census.gov/geo/tiger/TIGER2024/TRACT/tl_2024_06_tract.zip) | Manual download and extraction | `data/raw/tl_2024_06_tract/` |
-| 2024 ACS 5-Year Estimates | [Census API dataset](https://api.census.gov/data/2024/acs/acs5.html) | Automatic download by `fetch_acs_tract_data.py` | `data/raw/acs_2024_la_county_tracts.csv` |
-| OpenStreetMap road network | [OpenStreetMap](https://www.openstreetmap.org/) | Automatic download through OSMnx and Overpass | `data/cache/osmnx/` |
-| CEC Electric Vehicle Chargers | [CEC ZEV Statistics](https://www.energy.ca.gov/zevstats) and [data files](https://www.energy.ca.gov/files/zev-and-infrastructure-stats-data) | Manual XLSX download; context and validation only | `data/raw/EV_Chargers_Last_updated_10-15-2026_ada.xlsx` |
+| [AFDC Alternative Fuel Stations](https://afdc.energy.gov/data_download) | Station locations, reported DCFC ports, connectors, network, hours, and price where reported | Manual CSV export | `data/raw/alt_fuel_stations_110526.csv` |
+| [2024 TIGER/Line California places](https://www2.census.gov/geo/tiger/TIGER2024/PLACE/tl_2024_06_place.zip) | City of Los Angeles boundary | Download and extract | `data/raw/tl_2024_06_place/tl_2024_06_place.shp` |
+| [2024 TIGER/Line California tracts](https://www2.census.gov/geo/tiger/TIGER2024/TRACT/tl_2024_06_tract.zip) | Legacy tract outputs and comparisons | Download and extract | `data/raw/tl_2024_06_tract/tl_2024_06_tract.shp` |
+| [2024 TIGER/Line California block groups](https://www2.census.gov/geo/tiger/TIGER2024/BG/tl_2024_06_bg.zip) | Final analysis polygons | Download ZIP | `data/raw/tl_2024_06_bg.zip` |
+| [2020 LA County Census blocks](https://www2.census.gov/geo/tiger/TIGER2020PL/LAYER/TABBLOCK/2020/tl_2020_06037_tabblock20.zip) | Population-informed origin placement | Download ZIP | `data/raw/tl_2020_06037_tabblock20.zip` |
+| [2024 ACS 5-Year API](https://api.census.gov/data/2024/acs/acs5.html) | Population and housing characteristics | Downloaded by project scripts | `data/raw/acs_2024_la_county_*.csv` |
+| [2020 Decennial Census API](https://api.census.gov/data/2020/dec/pl.html) | Block population and occupied housing | Downloaded by project script | `data/raw/decennial_2020_la_county_blocks.csv` |
+| [OpenStreetMap](https://www.openstreetmap.org/) | Directed drivable network, road classes, names, length, and speed information | Downloaded through OSMnx/Overpass | `data/cache/osmnx/la_drive_10mi.graphml` |
+| [CEC ZEV Statistics](https://www.energy.ca.gov/zevstats) | Context and validation only | Optional manual XLSX download | `data/raw/EV_Chargers_Last_updated_10-15-2026_ada.xlsx` |
 
-For the AFDC download, select these options before exporting the CSV:
+For the AFDC export, select **Current**, **Electric**, **Public**, **Open**, **United States**, **California**, and **CSV**. The current analysis uses the snapshot generated November 5, 2026 and downloaded November 4, 2026 Pacific Time. CEC data are not merged with AFDC and are not used for routing.
 
-- Timeframe: **Current**
-- Fuel type: **Electric**
-- Station access: **Public**
-- Station status: **Open**
-- Country: **United States**
-- State: **CA - California**
-- File format: **CSV**
-
-The AFDC file used for the current results was downloaded on November 4, 2026 Pacific Time, and the website-generated snapshot was dated November 5, 2026. Preserve the filename expected by `scripts/filter_afdc_dcfc.py`, or update the script path deliberately when using a newer snapshot.
-
-Download and extract the two TIGER/Line ZIP files so these shapefiles exist:
-
-```text
-data/raw/tl_2024_06_place/tl_2024_06_place.shp
-data/raw/tl_2024_06_tract/tl_2024_06_tract.shp
-```
-
-`fetch_acs_tract_data.py` downloads Los Angeles County tract records directly from the 2024 ACS 5-Year API. Set a Census API key before running it:
+The ACS scripts use a Census API key:
 
 ```bash
 export CENSUS_API_KEY="your-key"
 ```
 
-`download_osm_network.py` downloads the driving network for the City of Los Angeles 10-mile buffer and caches it under `data/cache/osmnx/`. The first request can take several minutes. The CEC workbook is not merged with AFDC and is not used for routing, so it is not required to rebuild the app.
-Source-specific dates, fields, filters and limitations are preserved in
-[data/metadata.md](data/metadata.md).
-
-### Run the processing pipeline
+### Processing pipeline
 
 Run the scripts from the repository root in this order:
 
 ```bash
+# Stations, boundary, legacy tract analysis, and road network
 python scripts/filter_afdc_dcfc.py
 python scripts/prepare_la_geography.py
 python scripts/fetch_acs_tract_data.py
@@ -101,77 +114,68 @@ python scripts/snap_points_to_network.py
 python scripts/compute_dcfc_reachability.py
 python scripts/compute_accessible_dcfc_supply.py
 python scripts/compute_renter_supply_2sfca.py
-node scripts/generate_block_groups.mjs      # optional: rebuild the synthetic block-group demo layer
-node scripts/compute_block_group_routes.mjs # optional: re-route the 5 nearest stations via OSRM
-```
 
-After rebuilding the processed data, validate the complete frontend bundle:
+# Final real block-group analysis
+python scripts/fetch_acs_block_group_data.py
+python scripts/prepare_block_groups.py
+python scripts/fetch_decennial_block_population.py
+python scripts/create_population_weighted_origins.py
+python scripts/snap_population_weighted_origins.py
+python scripts/compute_block_group_accessibility.py
+python scripts/prepare_block_group_web_data.py
+python scripts/compute_block_group_primary_metrics.py
 
-```bash
+# Copy, validate, and build the web application
 npm run check
 ```
 
-## Pages and usage
+The OSM download is the slowest step and may take several minutes. Once created, the ignored GraphML cache can be reused for subsequent runs.
 
-- **Reachability map** (`#reachability`, default): Member 2’s interactive map with two independent layers:
-  the original 1,108-tract choropleth and a block-group choropleth over Census Tract 2134.01, plus
-  a metric legend in the map’s top-right corner, capacity-sized station points, routed road paths,
-  station catchments, layer switches and a linked comparison chart. Click a block group to pick a
-  residential origin; the map draws the five routed road paths to its nearest stations (hover a path
-  for its drive time) and opens the “Nearby DCFC options” panel, which lists travel time, DCFC ports,
-  connector type, network, operating hours and the reported price, with Nearest / Most ports / Lowest
-  reported price sorting and 5/10/15-minute, minimum-port, connector, open-24-hours and pricing
-  filters. Click a tract elsewhere in the city for the original tract detail, or a station for its
-  catchment.
-- **Need vs. supply** (`#need-supply`): Member 3’s actual Figma frame exported at 2× resolution, embedded as a clearly labelled static design preview for pre-submission. Its internal controls are not implemented. Click the image for full resolution or follow the original Figma link.
-- Navigation uses URL hashes so direct links, refresh, back and forward work on GitHub Pages.
-  Switching pages preserves map state. Data & method opens the shared explanation.
+## Analysis and interaction details
 
-## Data and interpretation
+### Primary need-versus-supply view
 
-| Asset in `data/processed/` | Use |
-| --- | --- |
-| `la_census_tracts_access_metrics.geojson` | 1,108 tract polygons, ACS context and reachability |
-| `la_block_groups.geojson` | 8 synthetic block groups inside Tract 2134.01 |
-| `la_block_group_station_options.json` | Per-block-group distance and travel-time options |
-| `la_block_group_routes.geojson` | 40 OSRM road paths: 5 per synthetic block group |
-| `la_dcfc_stations_snapped.geojson` | 404 public/open DCFC stations |
-| `la_tract_nearest_dcfc_routes.geojson` | 1,106 nearest-station route geometries |
-| `station_catchments_15min.json` | 404 catchments; six have no LA tracts |
-| `la_city_boundary.geojson` | City boundary outline |
-| `la_tract_renter_supply.json` | Member 3’s 2SFCA data, preserved for future implementation |
-| `primary_summary.json` | Member 3’s computed summary |
+The primary metric uses real Census block groups rather than synthetic subdivisions. The 2SFCA computation first divides every station's reported ports among reachable renter households, then sums the resulting shared capacity for each block group. The dashboard classifies both renter share and shared supply into three data-driven classes and combines them in a bivariate map. The explicit matrix legend shows the direction of both variables and identifies the high-need, low-supply priority class.
 
-The two missing route geometries correspond to origins snapped to a station node with zero network travel time. Origins are internal representative points, not population-weighted centroids.
-All 1,108 tracts reach a station within 15 minutes, but reachable capacity varies. Travel times are estimated free-flow driving times, with no queues, outages or live traffic. Reachable ports must not be summed across tracts. 2SFCA uses only LA renter households as demand and can overstate supply near the study boundary. The eight block groups are synthetic: no block-group boundary or ACS file was available, so `scripts/generate_block_groups.mjs` subdivides Census Tract 2134.01 into a 4×2 grid, apportions the tract's ACS counts by polygon area with small deterministic variation, estimates every block-group travel time from straight-line distance at a minutes-per-mile factor calibrated to the tract's routed nearest-station time, and then replaces the five fastest options with real OSRM car routes (server-side, precomputed by scripts/compute_block_group_routes.mjs). They are for demonstrating the origin picker and are not valid for inference. AFDC reports no price for this snapshot, so every station shows “Not reported”; a missing price is never treated as free. See [data metadata](data/metadata.md) for provenance and limitations.
+### Reachability and station choice
 
-## Web-data optimization
+OSMnx supplies or estimates edge speeds and computes free-flow travel time. Multi-source shortest-path searches calculate nearest-station time and 5/10/15-minute accessible supply. The candidate panel uses network travel times and precomputed routes rather than straight-line distance. Selecting a station updates the displayed route and route details, including named freeway references when present and distance traveled on freeway, major-road, and local-street segments.
 
-The browser does not download the raw CSV, Excel, shapefile or GraphML inputs and does not run routing on page load. Python preprocessing computes the nearest-station routes, 5/10/15-minute station and port measures, station catchments and 2SFCA measures before deployment. The build-time allowlist in `scripts/copy_web_data.mjs` copies only the nine files listed above into the ignored `public/data/` directory. The validation scripts check record counts, join keys and expected summary statistics before Vite creates the production bundle. Intermediate analysis outputs remain local and are ignored unless they are part of the web-facing allowlist.
+### Optimized web assets
 
-## Structure and integration ownership
+Python preprocessing performs spatial joins, routing, station catchments, and 2SFCA calculations before deployment. The browser receives simplified, rounded, UI-focused attributes rather than raw CSV, shapefile, or GraphML inputs. Candidate routes are divided into 32 GeoJSON shards using the block-group GEOID, allowing the app to fetch only the routes needed for the selected area. The build validation checks feature counts, identifiers, summary statistics, route references, and readable area labels before Vite creates the production bundle.
+
+## Important interpretation limits
+
+- Travel times are free-flow estimates and exclude congestion, signals, queues, incidents, and time of day; actual trips may be longer.
+- Reported port counts describe installed capacity, not current availability or operating status at the moment of use.
+- A missing AFDC price means **Not reported**, not free charging.
+- One population-informed origin represents each block group; it does not describe every resident's exact starting point.
+- Renter share is a proxy for potential need, not a count of EV owners or households that definitively lack home charging.
+- Shared supply uses a 15-minute threshold and should not be summed across areas because the same station may serve multiple block groups.
+- Demand is limited to City of Los Angeles block groups while nearby stations are included with a 10-mile buffer, so boundary areas may appear better supplied.
+
+## Project structure
 
 ```text
-src/App.jsx                    Shared header, method panel and hash navigation
-src/pages/ReachabilityPage.jsx  Member 2’s interactive map workspace
-src/pages/PrimaryPage.jsx       Member 4’s integration of Member 3’s Figma export
-src/components/                Member 2’s map, legend, controls, details and chart
-src/lib/                       Reachability loader and encodings
-public/design/                 Tracked Figma PNG (no Figma account needed to view it)
-public/data/                   Generated web assets, ignored by Git
-scripts/copy_web_data.mjs       Asset allowlist; excludes raw datasets and network cache
-scripts/generate_block_groups.mjs  Synthetic block groups for Tract 2134.01 (demo only)
-scripts/compute_block_group_routes.mjs  OSRM road paths for the five nearest stations
-scripts/validate_*_data.mjs     Reachability targets and primary-data join validation
-.github/workflows/deploy.yml    CI checks and GitHub Pages deployment
+src/App.jsx                         Integrated dashboard shell and shared state
+src/components/                    Map, controls, legend, station list, details, and charts
+src/lib/data.js                    Web-data loading and lazy route-shard loading
+src/lib/metrics.js                 Primary, reachability, and context metric definitions
+data/processed/                    Tracked deployment-ready analysis outputs
+data/metadata.md                   Source provenance and field documentation
+scripts/prepare_block_group_web_data.py
+                                    Web polygons, road labels, and route shards
+scripts/compute_block_group_primary_metrics.py
+                                    2SFCA and primary bivariate classifications
+scripts/copy_web_data.mjs          Explicit processed-data deployment allowlist
+scripts/validate_web_data.mjs      Reachability, routes, labels, and asset validation
+scripts/validate_primary_data.mjs  Primary-analysis validation
+.github/workflows/deploy.yml       GitHub Pages checks and deployment
 ```
 
-The integration branch combines `member2-reachability-map` and `member3-primary`. Their method, results and design notes remain in `README_MEMBER2.md` and `docs/member3/README_MEMBER3.md`. MapLibre 6 uses an explicit Vite worker URL; scoped deck.gl dependencies avoid unused loaders.
+## Deployment
 
-## GitHub Pages deployment
+GitHub Pages deployment is handled by `.github/workflows/deploy.yml`. Application and data URLs use `import.meta.env.BASE_URL`, so the dashboard works under the repository subpath. No raw data, API key, or deployment token belongs in source control.
 
-Deployment has been verified on GitHub Pages. Every data/design URL uses
-`import.meta.env.BASE_URL`; the workflow supplies the repository name. For another hosting root, set `VITE_BASE=/` when building. No deployment token belongs in source control.
-
-Workflow configuration follows [Vite’s GitHub Pages guidance](https://vite.dev/guide/static-deploy).
-Map integration follows [react-map-gl’s MapLibre instructions](https://visgl.github.io/react-map-gl/docs/get-started).
+Workflow configuration follows [Vite's GitHub Pages guidance](https://vite.dev/guide/static-deploy), and map integration follows [react-map-gl's MapLibre guidance](https://visgl.github.io/react-map-gl/docs/get-started).

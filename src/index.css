@@ -83,15 +83,6 @@ body {
   justify-content: flex-end;
 }
 
-.cr-badge {
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #7dd3fc;
-  font-weight: 600;
-  font-size: 11px;
-  letter-spacing: 0.3px;
-}
-
 .cr-about {
   flex: 0 0 auto;
   padding: 12px 18px;
@@ -168,6 +159,10 @@ body {
   border-color: var(--cr-border);
   color: var(--cr-text);
   font-size: 12.5px;
+  line-height: 1.5;
+  min-height: 34px;
+  padding-top: 6px;
+  padding-bottom: 6px;
 }
 
 .cr-select:focus {
@@ -301,6 +296,31 @@ body {
   line-height: 1.45;
   color: var(--cr-muted);
 }
+
+.cr-primary-question {
+  margin: 0.65rem 0 0;
+  padding: 0.65rem 0.7rem;
+  border-left: 3px solid #be64ac;
+  border-radius: 0 0.35rem 0.35rem 0;
+  background: rgba(190, 100, 172, 0.12);
+  color: #dbeafe;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.cr-bivariate-wrap { margin-top: 0.65rem; font-size: 0.72rem; color: #b8c4d8; }
+.cr-bivariate-explainer { margin: 0 0 0.65rem; line-height: 1.45; }
+.cr-bivariate-explainer strong { color: #e8eef8; }
+.cr-bivariate-axis-title { margin-left: 64px; margin-bottom: 0.25rem; text-align: center; color: #e8eef8; font-weight: 700; }
+.cr-bivariate-table { display: grid; grid-template-columns: 58px repeat(3, 1fr); gap: 3px; align-items: stretch; }
+.cr-bivariate-corner { grid-column: 1; grid-row: 1; align-self: end; line-height: 1.1; color: #e8eef8; font-weight: 700; }
+.cr-bivariate-column-label { grid-row: 1; align-self: end; padding-bottom: 2px; text-align: center; font-size: 0.65rem; }
+.cr-bivariate-row { display: contents; }
+.cr-bivariate-row-label { display: flex; align-items: center; font-size: 0.65rem; }
+.cr-bivariate-cell { display: flex; min-height: 30px; align-items: center; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 2px; color: #fff; font-size: 0.61rem; font-weight: 800; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.cr-bivariate-cell.is-priority { outline: 2px solid #fff; outline-offset: -3px; }
+.cr-bivariate-reading { margin-top: 0.65rem; padding: 0.55rem 0.6rem; border-left: 3px solid #be64ac; background: rgba(190, 100, 172, 0.12); line-height: 1.45; }
+.cr-bivariate-reading strong { color: #f2d9ed; }
 
 /* ---------- map ---------- */
 
@@ -816,6 +836,93 @@ body {
   align-self: center;
 }
 
+.cr-road-freeway,
+.cr-road-major,
+.cr-road-local {
+  height: 0;
+  align-self: center;
+  border-top: 4px solid;
+}
+
+.cr-road-freeway {
+  border-color: #ef4444;
+}
+
+.cr-road-major {
+  border-color: #f97316;
+}
+
+.cr-road-local {
+  border-color: #38bdf8;
+}
+
+.cr-route-summary {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid var(--cr-border);
+}
+
+.cr-route-summary-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.cr-route-summary-head span {
+  color: #7dd3fc;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cr-route-summary-destination {
+  margin-top: 4px;
+  color: #cbd5e1;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.cr-route-steps {
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cr-route-steps li {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  color: #cbd5e1;
+  font-size: 9.5px;
+}
+
+.cr-route-step-line {
+  width: 14px;
+  height: 0;
+  border-top: 3px solid;
+}
+
+.cr-route-step-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-route-step-distance {
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.cr-route-summary-more {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 9px;
+}
+
 .cr-swatch-route {
   width: 14px;
   height: 0;
@@ -907,7 +1014,7 @@ body {
 
 .cr-seg {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   margin: 9px 0 8px;
   padding: 3px;

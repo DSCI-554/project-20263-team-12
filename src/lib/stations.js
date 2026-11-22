@@ -1,8 +1,7 @@
 // Helpers for station attributes used by the nearby-options panel.
 //
-// AFDC pricing is optional: the November 2026 station snapshot has no price for
-// these stations, so every station must show "Not reported". A missing price is
-// never treated as free and no night-time price is invented.
+// AFDC pricing is optional free text. A missing price is never treated as free,
+// and reported values are not presented as live quotes.
 
 const CONNECTOR_LABELS = {
   J1772: 'J1772',
