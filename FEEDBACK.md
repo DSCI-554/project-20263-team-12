@@ -4,9 +4,9 @@
 
 **Raw Score:** 88
 
-**Competitive Adjustment:** +11
+**Competitive Adjustment:** +7.5
 
-**Final Adjusted Score:** 99
+**Final Adjusted Score:** 95.5
 
 ---
 
@@ -38,7 +38,7 @@
 
 ## Grade details
 
-- Graded commit: af31163 (2026-11-09 23:23)
+- Graded commit: fad48e5 (2026-11-21 16:08)
 - Organization — Sections — FULL CREDIT (0 pts deducted): All five sections appear in the standard order, with a separate Data section and a Results section, and there are no unnecessary sub-subsections.
 - Organization — Abstract length — FULL CREDIT (0 pts deducted): The abstract is about 151 words, within the 150–250 range.
 - Organization — Keywords — FULL CREDIT (0 pts deducted): A Keywords line follows the abstract.
