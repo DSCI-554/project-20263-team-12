@@ -31,7 +31,7 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Demonstration:** Explained the interactive features, user interactions, and map layer functionalities.  
 
-**YouTube video:** Demonstrated the interactive map, explained the different visualization layers, and showcased how users can explore charging station accessibility. 
+**YouTube video:** Showed the dashboard overview. 
 
 **Presentation:**  Presented the project methodology, reachability analysis, and key findings, explaining how the visualization helps users understand access to public fast-charging infrastructure. 
 
@@ -51,7 +51,7 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Demonstration:** I cleaned the AFDC data, joined Census and ACS tract data, and developed scripts to download the OSM driving network and compute reachability metrics.
 
-**YouTube video:** I narrated the study area and reachability method portion of the demo video.
+**YouTube video:** I narrated the reachability challenge and method portion of the demo video.
 
 **Presentation:** I created the Data and Study Area and Reachability Method slides.
 
@@ -61,6 +61,6 @@ Be careful not to break the formatting: keep each bold label as is and leave a s
 
 **Demonstration:** I defined the primary challenge, designed the Need vs. supply page in Figma, and computed shared DC fast-charging supply per 1,000 renter households for all 1,108 tracts.
 
-**YouTube video:** I explained the segment on the Need vs. supply page: the primary challenge, how to read the bivariate legend.
+**YouTube video:** I explained the segment on the Need vs. Supply, the primary challenge, and how to read the bivariate legend.
 
 **Presentation:** I made the Motivation and Audience, Two Visualization Challenges, and Primary Result: Need vs. Supply slides.
