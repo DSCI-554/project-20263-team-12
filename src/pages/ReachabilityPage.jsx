@@ -18,6 +18,7 @@ const INITIAL_LAYERS = {
   routes: true,
   allRoutes: false,
   catchment: true,
+  buildings: true,
 };
 
 export const INITIAL_FILTERS = {
@@ -43,6 +44,7 @@ export default function ReachabilityPage() {
   const [selectedGEOID, setSelectedGEOID] = useState(null);
   const [selectedBlockGroupId, setSelectedBlockGroupId] = useState(null);
   const [selectedStationId, setSelectedStationId] = useState(null);
+  const [selectedBuilding, setSelectedBuilding] = useState(null);
   const [blockGroupRoutes, setBlockGroupRoutes] = useState([]);
   const [brushGeoids, setBrushGeoids] = useState(() => new Set());
   const [sort, setSort] = useState('nearest');
@@ -74,11 +76,12 @@ export default function ReachabilityPage() {
   const metric = METRICS[metricId];
 
   const medians = useMemo(() => {
-    if (!data) return { renter: 0, multifamily: 0 };
+    if (!data) return { renter: 0, multifamily: 0, shared: 0 };
     const props = data.blockGroups.features.map((f) => f.properties);
     return {
       renter: median(props.map((p) => p.renter_percent)),
       multifamily: median(props.map((p) => p.multifamily_5plus_percent)),
+      shared: median(props.map((p) => p.shared_supply_ports_per_1k_renter_hh)),
     };
   }, [data]);
 
@@ -99,18 +102,32 @@ export default function ReachabilityPage() {
 
   const nearbyRows = useMemo(() => {
     if (!data || !selectedBlockGroup) return [];
+    // The option file stores straight-line distance; show the routed distance once the route shard loads.
+    const routedMiles = new Map(blockGroupRoutes.map((r) => [String(r.properties.station_id), r.properties.distance_mi]));
     return buildNearbyOptions({
       options: blockGroupOptions,
       stationById: data.stationById,
       sort,
       filters,
+    }).map((row) => {
+      const routed = routedMiles.get(String(row.station_id));
+      return routed === undefined
+        ? { ...row, distance_kind: 'straight line' }
+        : { ...row, distance_mi: routed, distance_kind: 'by road' };
     });
-  }, [data, selectedBlockGroup, blockGroupOptions, sort, filters]);
+  }, [data, selectedBlockGroup, blockGroupOptions, sort, filters, blockGroupRoutes]);
 
   const candidateStationIds = useMemo(
     () => new Set(nearbyRows.map((row) => String(row.station_id))),
     [nearbyRows],
   );
+
+  // A station that the filters remove from the list should not stay selected with its route drawn.
+  useEffect(() => {
+    if (selectedBlockGroupId && selectedStationId && !candidateStationIds.has(String(selectedStationId))) {
+      setSelectedStationId(null);
+    }
+  }, [candidateStationIds, selectedBlockGroupId, selectedStationId]);
 
   const connectorOptions = useMemo(
     () => (data ? allConnectorTokens(data.stations.features) : []),
@@ -126,7 +143,8 @@ export default function ReachabilityPage() {
     setLayers((prev) => ({ ...prev, routes: true }));
   };
 
-  const handleSelectBlockGroup = (geoid) => {
+  const handleSelectBlockGroup = (geoid, building = null) => {
+    setSelectedBuilding(building);
     setSelectedBlockGroupId(geoid);
     setSelectedGEOID(null);
     setSelectedStationId(null);
@@ -140,7 +158,12 @@ export default function ReachabilityPage() {
     setLayers((prev) => ({ ...prev, catchment: true }));
   };
 
+  const handleSelectBuilding = (building) => {
+    if (building?.geoid) handleSelectBlockGroup(building.geoid, building);
+  };
+
   const handleReset = () => {
+    setSelectedBuilding(null);
     setSelectedGEOID(null);
     setSelectedBlockGroupId(null);
     setSelectedStationId(null);
@@ -195,10 +218,8 @@ export default function ReachabilityPage() {
           onReset={handleReset}
           summary={data.summary}
           blockGroupMeta={data.blockGroupMeta}
+          buildingTotal={data.buildings?.metadata?.buildings_kept ?? null}
         />
-        <p className="cr-control-note cr-left-note">
-          Legend, origin and candidate-station symbols now sit in the map's top-right corner.
-        </p>
       </aside>
 
       <main className="cr-col cr-col-map">
@@ -211,6 +232,13 @@ export default function ReachabilityPage() {
           showRoutes={layers.routes}
           showAllRoutes={layers.allRoutes}
           showCatchment={layers.catchment}
+          showBuildings={layers.buildings}
+          selectedBuilding={selectedBuilding}
+          onSelectBuilding={handleSelectBuilding}
+          legendCuts={{
+            need: data.blockGroupMeta.need_tercile_cuts_pct,
+            supply: data.blockGroupMeta.supply_tercile_cuts_ports_per_1k_renter_hh,
+          }}
           selectedGEOID={selectedGEOID}
           selectedBlockGroupId={selectedBlockGroupId}
           selectedStationId={selectedStationId}
@@ -228,6 +256,7 @@ export default function ReachabilityPage() {
         {selectedBlockGroup ? (
           <NearbyPanel
             blockGroup={selectedBlockGroup}
+            building={selectedBuilding}
             rows={nearbyRows}
             filters={filters}
             onFiltersChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
@@ -243,6 +272,8 @@ export default function ReachabilityPage() {
         <DetailPanel
           tract={selectedTract}
           blockGroup={selectedBlockGroup}
+          buildingCounts={selectedBlockGroupId ? data.buildingCountsByGeoid.get(String(selectedBlockGroupId)) : null}
+          hasBuildingData={Boolean(data.buildings)}
           station={selectedStation}
           route={selectedCandidateRoute}
           catchment={catchment}

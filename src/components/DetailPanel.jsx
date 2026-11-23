@@ -1,3 +1,4 @@
+import { buildingSummary } from '../lib/buildings';
 import { colorCss, fmtInt, fmtMi, fmtMin, fmtPct, formatValue, METRICS } from '../lib/metrics';
 
 function Row({ label, value, strong }) {
@@ -14,7 +15,7 @@ function routePercent(distance, total) {
   return `${Math.round((distance / total) * 100)}%`;
 }
 
-export default function DetailPanel({ tract, blockGroup, station, route, catchment, metric, medians, totalTracts, onClear }) {
+export default function DetailPanel({ tract, blockGroup, buildingCounts, hasBuildingData, station, route, catchment, metric, medians, totalTracts, onClear }) {
   if (station) {
     const tractCount = catchment ? catchment.blockGroupSet.size : 0;
     const share = totalTracts ? Math.round((tractCount / totalTracts) * 100) : 0;
@@ -123,6 +124,15 @@ export default function DetailPanel({ tract, blockGroup, station, route, catchme
             : `${Number(p.shared_supply_ports_per_1k_renter_hh).toFixed(2)} ports / 1,000 renter HH`}
           strong
         />
+        {p.shared_supply_ports_per_1k_renter_hh != null && medians.shared ? (
+          <Row
+            label="vs. city median"
+            value={(() => {
+              const d = (p.shared_supply_ports_per_1k_renter_hh / medians.shared - 1) * 100;
+              return `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(0)}% (median ${medians.shared.toFixed(2)})`;
+            })()}
+          />
+        ) : null}
         <Row
           label="Priority class"
           value={p.priority_gap
@@ -136,6 +146,15 @@ export default function DetailPanel({ tract, blockGroup, station, route, catchme
           label="Renter share"
           value={`${fmtPct(p.renter_percent)} (${renterDelta >= 0 ? '+' : ''}${renterDelta.toFixed(1)} pts vs city)`}
         />
+        {hasBuildingData ? (() => {
+          const b = buildingSummary(buildingCounts);
+          return (
+            <Row
+              label="Residential buildings (OSM)"
+              value={b ? `${fmtInt(b.total)} · ${fmtInt(b.multiUnit)} multi-unit` : 'None mapped'}
+            />
+          );
+        })() : null}
         <Row
           label="Multifamily 5+ share"
           value={`${fmtPct(p.multifamily_5plus_percent)} (${mfDelta >= 0 ? '+' : ''}${mfDelta.toFixed(1)} pts vs city)`}
@@ -207,7 +226,7 @@ export default function DetailPanel({ tract, blockGroup, station, route, catchme
     <div className="cr-detail cr-empty">
       <div className="cr-detail-kicker">Nothing selected</div>
       <p>
-        Click a block group to pick a residential origin and list nearby DCFC options. Click a pink station dot
+        Click a block group to pick a residential origin and list nearby DCFC options. Click a green station dot
         to highlight every populated block group inside its 15-minute catchment. Travel times are estimated
         free-flow network times and reported port counts are not live availability.
       </p>

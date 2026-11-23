@@ -36,8 +36,11 @@ function Toggle({ id, label, checked, onChange }) {
   );
 }
 
+const BUILDING_LABELS = ['Single-family', 'Attached house', 'Multi-unit', 'Residential'];
+
 export default function NearbyPanel({
   blockGroup,
+  building,
   rows,
   filters,
   onFiltersChange,
@@ -58,8 +61,14 @@ export default function NearbyPanel({
           <div className="cr-detail-kicker">Nearby DCFC options</div>
           <h6 className="cr-nearby-title">{props.location_label ?? props.NAMELSAD}</h6>
           <div className="cr-nearby-sub">{props.block_group_label ?? props.NAMELSAD}</div>
+          {building ? (
+            <div className="cr-nearby-home">
+              From a {BUILDING_LABELS[building.type]?.toLowerCase() ?? 'residential'} building; drive times start
+              at this block group's population-informed origin.
+            </div>
+          ) : null}
           <div className="cr-nearby-sub">
-            {rows.length} candidate stations shown · within {filters.maxTravel} min
+            Showing {rows.length} of the top candidates · {props.stations_15min ?? '—'} stations reachable in 15 min
           </div>
         </div>
         <button type="button" className="btn btn-sm btn-outline-light" onClick={onClearSelection}>
@@ -164,11 +173,10 @@ export default function NearbyPanel({
                     </span>
                   </span>
                   <span className="cr-nearby-meta">
-                    {portsOf(station)} reported DCFC ports · {connectorSummary(station)}
+                    {portsOf(station)} reported DCFC {portsOf(station) === 1 ? 'port' : 'ports'} · {connectorSummary(station)}
                   </span>
                   <span className="cr-nearby-meta">
-                    {station.properties['EV Network'] ?? 'Network not reported'} · {row.distance_mi.toFixed(2)} mi{' '}
-                    {row.routed ? 'routed' : 'straight line'}
+                    {station.properties['EV Network'] ?? 'Network not reported'} · {row.distance_mi.toFixed(2)} mi {row.distance_kind}
                   </span>
                   <span className="cr-nearby-meta">{hoursText(station)}</span>
                   <span className={`cr-nearby-price${price ? '' : ' is-missing'}`}>
@@ -182,8 +190,8 @@ export default function NearbyPanel({
       )}
 
       <p className="cr-nearby-note">
-        Candidate drive times use the directed OSM road network. The list combines nearby and high-capacity
-        options; complete 5/10/15-minute totals remain in the block-group metrics. Times are free-flow estimates
+        Candidate drive times use the directed OSM road network. The list keeps up to eight candidates (the
+        nearest and the highest-capacity stations); complete 5/10/15-minute totals are in the block-group panel. Times are free-flow estimates
         without traffic, queues or outages, and port counts are reported capacity rather than live availability.
         Prices are optional AFDC-reported text, not live quotes.
       </p>

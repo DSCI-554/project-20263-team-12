@@ -1,6 +1,8 @@
-import { legendItems, NO_DATA_COLOR } from '../lib/metrics';
+import { legendItems } from '../lib/metrics';
 
-export default function Legend({ metric }) {
+const noData = <span className="cr-legend-swatch cr-swatch-nodata" />;
+
+export default function Legend({ metric, cuts }) {
   const items = legendItems(metric);
   const isThreshold = metric.type === 'threshold';
   const isBivariate = metric.type === 'bivariate';
@@ -37,7 +39,13 @@ export default function Legend({ metric }) {
           <div className="cr-bivariate-reading">
             <strong>Priority:</strong> high renter share and low shared DCFC supply within 15 minutes.
           </div>
-          <div className="cr-legend-inline"><span className="cr-legend-swatch" style={{ background: `rgb(${NO_DATA_COLOR.slice(0, 3).join(',')})` }} /> No renter-household data</div>
+          {cuts?.need && cuts?.supply ? (
+            <div className="cr-bivariate-cuts">
+              Terciles · need {cuts.need[0].toFixed(1)}% / {cuts.need[1].toFixed(1)}% renters · supply{' '}
+              {cuts.supply[0].toFixed(2)} / {cuts.supply[1].toFixed(2)} ports per 1,000 renter HH
+            </div>
+          ) : null}
+          <div className="cr-legend-inline">{noData} No renter-household data (outline only)</div>
         </div>
       ) : isThreshold ? (
         <ul className="cr-legend-list">
@@ -48,10 +56,7 @@ export default function Legend({ metric }) {
             </li>
           ))}
           <li>
-            <span
-              className="cr-legend-swatch"
-              style={{ background: `rgb(${NO_DATA_COLOR.slice(0, 3).join(',')})` }}
-            />
+            {noData}
             <span>No data</span>
           </li>
         </ul>
@@ -74,10 +79,7 @@ export default function Legend({ metric }) {
           </div>
           <ul className="cr-legend-list cr-legend-inline">
             <li>
-              <span
-                className="cr-legend-swatch"
-                style={{ background: `rgb(${NO_DATA_COLOR.slice(0, 3).join(',')})` }}
-              />
+              {noData}
               <span>No data</span>
             </li>
           </ul>

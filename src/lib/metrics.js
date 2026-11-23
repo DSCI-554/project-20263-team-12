@@ -4,8 +4,10 @@
 const nf = new Intl.NumberFormat('en-US');
 
 const PALETTES = {
-  // Need increases down the 3x3 grid; shared supply increases across it.
-  needSupply: ['#e8e8e8', '#ace4e4', '#5ac8c8', '#dfb0d6', '#a5add3', '#5698b9', '#be64ac', '#8c62aa', '#3b4994'],
+  // Index = need class * 3 + supply class. Built in CAM02-UCS for the dark basemap: lightness rises one
+  // step per class on both axes, need adds orange and supply adds blue. Under simulated deuteranopia,
+  // protanopia and tritanopia (colorspacious, severity 100) the closest two cells stay 16.7 apart.
+  needSupply: ['#3f3d3d', '#4f6078', '#4784d0', '#755636', '#837e7f', '#96a5c1', '#b56a07', '#c39977', '#d2c9cc'],
   // low drive time -> pale, high drive time -> deep red (long drive = poor access)
   travel: ['#ffffcc', '#ffeda0', '#fed976', '#feb24c', '#fd8d3c', '#fc4e2a', '#e31a1c', '#b10026'],
   // more supply -> deeper blue
@@ -38,7 +40,9 @@ function samplePalette(palette, t) {
   return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f));
 }
 
-export const NO_DATA_COLOR = [60, 66, 78, 90];
+// Drawn as an outline only, so it cannot be confused with the dark low-need, low-supply class.
+export const NO_DATA_COLOR = [0, 0, 0, 0];
+export const NO_DATA_SWATCH = 'transparent';
 
 export const METRICS = {
   need_supply_class: {
@@ -48,7 +52,7 @@ export const METRICS = {
     group: 'Primary analysis',
     type: 'bivariate',
     palette: PALETTES.needSupply,
-    description: 'Potential need is renter-occupied housing share. Shared supply is a 2SFCA measure that divides each station’s reported ports among renter households in all block groups able to reach it within 15 minutes. Magenta identifies high-need, low-supply priority areas.',
+    description: 'Potential need is renter-occupied housing share. Shared supply is a 2SFCA measure that divides each station’s reported ports among renter households in all block groups able to reach it within 15 minutes. Saturated orange marks high-need, low-supply priority areas. Lighter means more need, more supply, or both.',
     format: (value) => {
       const labels = ['Low need · low supply', 'Low need · medium supply', 'Low need · high supply', 'Medium need · low supply', 'Medium need · medium supply', 'Medium need · high supply', 'High need · low supply', 'High need · medium supply', 'High need · high supply'];
       return labels[value] ?? 'No data';

@@ -446,3 +446,17 @@ free-flow car estimates with no traffic, queues, outages or charger reliability.
 The OSRM demo server is a public best-effort service; the output is cached in the
 repository so the deployed app does not call it at runtime. Re-running the script
 requires network access and polite rate limiting (it pauses between requests).
+
+
+## Residential buildings (Member 3)
+
+- Source: OpenStreetMap contributors via the Overpass API (ODbL 1.0), downloaded November 2026 as 16 bounding-box tiles over the study area (`data/raw/osm_tiles/`, not committed).
+- Tags kept: `building` = house, detached, bungalow (single-family); semidetached_house, terrace (attached); apartments, dormitory (multi-unit); residential (unspecified).
+- Processing: `python scripts/prepare_residential_buildings.py` keeps each way's centroid only when it falls inside one of the 2,663 populated City of Los Angeles block groups, then splits the points into 0.04-degree grid chunks.
+- Output: `data/processed/residential_buildings/index.json` (grid, chunk list, per-block-group counts by type) and `c_<gx>_<gy>.json` chunks of `[lon, lat, type, block_group_index]`. The block-group index refers to the feature order of `la_block_groups.geojson`; rerun the script whenever that file is regenerated.
+- Result: 1,644,907 unique residential ways downloaded; 946,666 kept (740,909 single-family, 660 attached, 83,702 multi-unit, 121,395 unspecified) in 2,660 of 2,663 block groups.
+- Limitations: OSM tagging is incomplete and uneven; a building is a possible residential origin, not a verified household, and says nothing about EV ownership or home-charging access. Drive times still start from each block group's population-informed origin, not from the selected building.
+
+## Raw vs. shared supply comparison (Member 3)
+
+- `python scripts/compare_raw_vs_shared.py` writes `data/processed/primary_raw_vs_shared.json` from `la_block_groups.geojson`: correlations of renter share with raw reachable ports and with 2SFCA shared supply, high-need/low-supply counts under each measure, and renter-share quintile medians.

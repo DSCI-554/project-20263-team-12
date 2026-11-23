@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DeckGL from '@deck.gl/react';
+import { WebMercatorViewport } from '@deck.gl/core';
 import { GeoJsonLayer, PathLayer, ScatterplotLayer } from '@deck.gl/layers';
 import Map from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
@@ -17,6 +18,7 @@ import {
   formatValue,
 } from '../lib/metrics';
 import { displayPrice, hoursText } from '../lib/stations';
+import { BUILDING_MIN_ZOOM, BUILDING_TYPES, loadBuildingChunk } from '../lib/buildings';
 
 const BASEMAP = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
@@ -31,6 +33,8 @@ const INITIAL_VIEW_STATE = {
 };
 
 const DIM_RGBA = [70, 76, 88, 45];
+// Stations are lime so they stay distinct from every bivariate class, including for colour-blind viewers.
+const STATION_RGB = [163, 230, 53];
 const ROAD_COLORS = {
   freeway: [239, 68, 68, 255],
   major: [249, 115, 22, 255],
@@ -226,6 +230,17 @@ function stationTooltip(feature) {
   `;
 }
 
+function buildingTooltip(building, blockGroup) {
+  const type = BUILDING_TYPES[building.type] ?? BUILDING_TYPES[3];
+  const bg = blockGroup?.properties;
+  return `
+    <div class="cr-tip-title">${type.label} building</div>
+    <div class="cr-tip-sub">OpenStreetMap residential building</div>
+    ${bg ? `<div class="cr-tip-sub">${bg.location_label ?? ''}<br/>${bg.block_group_label ?? bg.NAMELSAD}</div>` : ''}
+    <div class="cr-tip-foot">Click to use this home as the origin and list nearby DCFC options</div>
+  `;
+}
+
 /** Tooltip for a routed block-group option. */
 function routeTooltip(feature) {
   const p = feature.properties;
@@ -276,6 +291,10 @@ export default function MapView({
   showRoutes,
   showAllRoutes,
   showCatchment,
+  showBuildings,
+  selectedBuilding,
+  onSelectBuilding,
+  legendCuts,
   selectedGEOID,
   selectedStationId,
   selectedBlockGroupId,
@@ -313,6 +332,45 @@ export default function MapView({
   useEffect(() => {
     viewRef.current = viewState;
   }, [viewState]);
+
+  // Residential buildings are split into ~4 km grid chunks and loaded only for the visible area
+  // once the viewer zooms in, so the citywide view never downloads them.
+  const [buildingChunks, setBuildingChunks] = useState(() => new globalThis.Map());
+  const buildingIndex = data.buildings;
+  const buildingsActive = Boolean(showBuildings && buildingIndex && zoom >= BUILDING_MIN_ZOOM);
+  const visibleChunkKey = useMemo(() => {
+    if (!buildingsActive) return '';
+    const el = containerRef.current;
+    const width = el?.clientWidth || 900;
+    const height = el?.clientHeight || 700;
+    const vp = new WebMercatorViewport({ ...viewState, width, height });
+    const [[w, n], [e, s]] = [vp.unproject([0, 0]), vp.unproject([width, height])];
+    const { cell_deg: cell, origin } = buildingIndex.metadata;
+    const keys = [];
+    for (const c of buildingIndex.chunks) {
+      const x0 = origin[0] + c.gx * cell;
+      const y0 = origin[1] + c.gy * cell;
+      if (x0 <= e && x0 + cell >= w && y0 <= n && y0 + cell >= s) keys.push(c.file);
+    }
+    return keys.sort().join('|');
+  }, [buildingsActive, viewState, buildingIndex]);
+
+  useEffect(() => {
+    if (!visibleChunkKey) return undefined;
+    let alive = true;
+    visibleChunkKey.split('|').forEach((file) => {
+      if (buildingChunks.has(file)) return;
+      loadBuildingChunk(file, data.blockGroups.features)
+        .then((rows) => alive && setBuildingChunks((prev) => new globalThis.Map(prev).set(file, rows)))
+        .catch(() => {});
+    });
+    return () => { alive = false; };
+  }, [visibleChunkKey]);
+
+  const visibleBuildings = useMemo(() => {
+    if (!visibleChunkKey) return [];
+    return visibleChunkKey.split('|').flatMap((file) => buildingChunks.get(file) ?? []);
+  }, [visibleChunkKey, buildingChunks]);
 
   // MapLibre builds its transform from the container box. In a production build
   // the panel grid can still measure 0x0 on the first frame, which makes the
@@ -524,9 +582,11 @@ export default function MapView({
         autoHighlight: true,
         highlightColor: [255, 255, 255, 90],
         lineWidthMinPixels: 0.6,
-        getLineColor: (f) => (String(f.properties.GEOID) === String(selectedBlockGroupId)
-          ? [251, 191, 36, 255]
-          : [12, 20, 34, 220]),
+        getLineColor: (f) => {
+          if (String(f.properties.GEOID) === String(selectedBlockGroupId)) return [251, 191, 36, 255];
+          if (f.properties[metric.id] === null || f.properties[metric.id] === undefined) return [148, 163, 184, 200];
+          return [12, 20, 34, 220];
+        },
         getFillColor: (f) => {
           const p = f.properties;
           if (hasCatchment && !catchmentSet.has(String(p.GEOID))) return DIM_RGBA;
@@ -535,22 +595,33 @@ export default function MapView({
         },
         updateTriggers: {
           getFillColor: [metric.id, selectedStationId, showCatchment, brushGeoids],
-          getLineColor: [selectedBlockGroupId],
+          getLineColor: [selectedBlockGroupId, metric.id],
         },
+      }),
+    );
+  }
+
+  if (buildingsActive && visibleBuildings.length) {
+    layers.push(
+      new ScatterplotLayer({
+        id: 'residential-buildings',
+        data: visibleBuildings,
+        pickable: true,
+        autoHighlight: true,
+        highlightColor: [251, 191, 36, 255],
+        radiusUnits: 'meters',
+        getPosition: (d) => d.position,
+        getRadius: (d) => (d.type === 2 ? 9 : 5),
+        radiusMinPixels: 1.2,
+        radiusMaxPixels: 6,
+        stroked: false,
+        getFillColor: (d) => (d.type === 2 ? [248, 250, 252, 235] : [226, 232, 240, 150]),
       }),
     );
   }
 
   if (showCatchment && catchmentFeatures) {
     layers.push(
-      new GeoJsonLayer({
-        id: 'catchment-fill',
-        data: catchmentFeatures,
-        pickable: false,
-        stroked: false,
-        filled: true,
-        getFillColor: [251, 191, 36, 60],
-      }),
       new GeoJsonLayer({
         id: 'catchment-outline',
         data: catchmentFeatures,
@@ -676,7 +747,7 @@ export default function MapView({
         getRadius: (f) => (4 + 1.9 * Math.sqrt(f.properties['EV DC Fast Count'] ?? 1)) * sizeScale,
         radiusMinPixels: 2.5,
         radiusMaxPixels: 18,
-        getFillColor: [244, 114, 182, 235],
+        getFillColor: [...STATION_RGB, 240],
         getLineColor: [24, 24, 32, 220],
         getLineWidth: 0.8,
       }),
@@ -733,9 +804,28 @@ export default function MapView({
         lineWidthUnits: 'pixels',
         getPosition: (d) => d.position,
         getRadius: 7,
-        getFillColor: [255, 255, 255, 255],
-        getLineColor: [14, 165, 233, 255],
-        getLineWidth: 3,
+        getFillColor: [14, 165, 233, 255],
+        getLineColor: [255, 255, 255, 255],
+        getLineWidth: 2.5,
+      }),
+    );
+  }
+
+  if (selectedBuilding) {
+    layers.push(
+      new ScatterplotLayer({
+        id: 'selected-building',
+        data: [selectedBuilding],
+        pickable: false,
+        stroked: true,
+        filled: true,
+        radiusUnits: 'pixels',
+        lineWidthUnits: 'pixels',
+        getPosition: (d) => d.position,
+        getRadius: 6,
+        getFillColor: [251, 191, 36, 255],
+        getLineColor: [12, 20, 34, 255],
+        getLineWidth: 2,
       }),
     );
   }
@@ -774,6 +864,9 @@ export default function MapView({
     if (layer?.id === 'block-group-routes') return { html: routeTooltip(object), style };
     if (layer?.id === 'block-group-route-segments') return { html: roadSegmentTooltip(object), style };
     if (layer?.id === 'stations') return { html: stationTooltip(object), style };
+    if (layer?.id === 'residential-buildings') {
+      return { html: buildingTooltip(object, data.blockGroupByGeoid.get(object.geoid)), style };
+    }
     if (layer?.id === 'block-groups') return { html: blockGroupTooltip(object, metric), style };
     if (layer?.id === 'tracts') return { html: tractTooltip(object, metric), style };
     return null;
@@ -782,6 +875,10 @@ export default function MapView({
   const handleClick = (info) => {
     if (info?.layer?.id === 'stations' && info.object) {
       onSelectStation(String(info.object.properties.ID));
+      return;
+    }
+    if (info?.layer?.id === 'residential-buildings' && info.object) {
+      onSelectBuilding(info.object);
       return;
     }
     if (info?.layer?.id === 'block-groups' && info.object) {
@@ -811,12 +908,11 @@ export default function MapView({
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
 
     const rect = event.currentTarget.getBoundingClientRect();
-    const info = deckRef.current?.pickObject({
-      x: event.clientX - rect.left,
-      y: event.clientY - rect.top,
-      radius: 7,
-      layerIds: ['stations', 'block-groups', 'tracts'],
-    });
+    // Point layers are picked first so a click near a station or building is not swallowed by the
+    // polygon underneath it (a polygon under the cursor is always the closest pick).
+    const at = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const pick = (layerIds, radius) => deckRef.current?.pickObject({ ...at, radius, layerIds });
+    const info = pick(['stations'], 7) || pick(['residential-buildings'], 4) || pick(['block-groups', 'tracts'], 2);
     handleClick(info);
   };
 
@@ -868,10 +964,21 @@ export default function MapView({
         {legendOpen ? (
           <>
             <div className="cr-legend-in-map">
-              <Legend metric={metric} />
+              <Legend metric={metric} cuts={legendCuts} />
             </div>
             <ul className="cr-legend-list cr-map-symbols">
-              <li><span className="cr-sym cr-sym-origin" />Selected block-group origin</li>
+              <li><span className="cr-sym cr-sym-origin" />Block-group route origin</li>
+              {selectedBuilding ? <li><span className="cr-sym cr-sym-home" />Selected home (building)</li> : null}
+              {showBuildings ? (
+                buildingsActive ? (
+                  <>
+                    <li><span className="cr-sym cr-sym-bldg-multi" />Multi-unit residential building</li>
+                    <li><span className="cr-sym cr-sym-bldg" />Other residential building</li>
+                  </>
+                ) : (
+                  <li className="cr-legend-hint">Zoom in to see residential buildings</li>
+                )
+              ) : null}
               <li><span className="cr-sym cr-sym-candidate" />Candidate station (filtered list)</li>
               <li><span className="cr-sym cr-sym-route" />Routed path to {selectedStationId ? 'selected' : 'nearest'} station</li>
               {selectedStationId && activeBlockGroupRoute ? (

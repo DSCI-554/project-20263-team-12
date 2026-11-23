@@ -1,3 +1,5 @@
+import { loadBuildingIndex } from './buildings';
+
 const BASE = import.meta.env.BASE_URL;
 
 export const FILES = {
@@ -35,6 +37,7 @@ async function getJson(file) {
 export async function loadReachabilityData(onProgress = () => {}) {
   const entries = Object.entries(FILES);
   let done = 0;
+  const buildingsPromise = loadBuildingIndex();
   const results = await Promise.all(
     entries.map(async ([key, file]) => {
       const json = await getJson(file);
@@ -81,8 +84,12 @@ export async function loadReachabilityData(onProgress = () => {}) {
     optionsByBlockGroup.set(String(geoid), list);
   });
 
+  const buildings = await buildingsPromise;
+
   return {
     ...data,
+    buildings,
+    buildingCountsByGeoid: new Map(Object.entries(buildings?.by_block_group ?? {})),
     routesByGeoid,
     catchmentByStation,
     stationById,

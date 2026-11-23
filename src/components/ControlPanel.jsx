@@ -31,6 +31,7 @@ export default function ControlPanel({
   onReset,
   summary,
   blockGroupMeta,
+  buildingTotal,
 }) {
   const groups = ['Primary analysis', 'Reachability', 'Potential charging need'];
 
@@ -76,6 +77,15 @@ export default function ControlPanel({
         checked={layers.stations}
         onChange={(v) => onLayerChange('stations', v)}
       />
+      {buildingTotal ? (
+        <Switch
+          id="layer-buildings"
+          label="Residential buildings"
+          hint={` · ${buildingTotal.toLocaleString()} · zoom in`}
+          checked={layers.buildings}
+          onChange={(v) => onLayerChange('buildings', v)}
+        />
+      ) : null}
       <Switch
         id="layer-routes"
         label="Route layer"

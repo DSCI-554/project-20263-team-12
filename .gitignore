@@ -19,6 +19,8 @@ data/processed/*
 !data/processed/la_city_boundary.geojson
 !data/processed/la_tract_renter_supply.json
 !data/processed/primary_summary.json
+!data/processed/primary_raw_vs_shared.json
+!data/processed/residential_buildings/
 
 # python
 .venv/

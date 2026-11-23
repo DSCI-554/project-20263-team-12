@@ -1,0 +1,58 @@
+{
+  "block_groups_classified": 2636,
+  "block_groups_without_renter_data": 27,
+  "r_renter_share_vs_raw_ports": 0.47,
+  "r_renter_share_vs_shared_supply": -0.07,
+  "city_median_raw_ports_15min": 784.0,
+  "city_median_shared_per_1k_renter_hh": 2.6,
+  "high_need_low_supply_raw": 159,
+  "high_need_low_supply_shared": 235,
+  "shared_gap_population": 343334,
+  "shared_gap_renter_households": 138691,
+  "shared_gap_also_raw_gap": 94,
+  "shared_gap_hidden_by_raw": 141,
+  "top_vs_bottom_quintile_raw": 2.8,
+  "top_vs_bottom_quintile_shared": 1.2,
+  "renter_share_quintiles": [
+    {
+      "renter_share_range": [
+        1.3,
+        30.0
+      ],
+      "raw_median_over_city": 0.46,
+      "shared_median_over_city": 0.83
+    },
+    {
+      "renter_share_range": [
+        30.1,
+        55.2
+      ],
+      "raw_median_over_city": 0.86,
+      "shared_median_over_city": 0.95
+    },
+    {
+      "renter_share_range": [
+        55.2,
+        73.7
+      ],
+      "raw_median_over_city": 1.04,
+      "shared_median_over_city": 1.02
+    },
+    {
+      "renter_share_range": [
+        73.7,
+        89.6
+      ],
+      "raw_median_over_city": 1.18,
+      "shared_median_over_city": 1.06
+    },
+    {
+      "renter_share_range": [
+        89.6,
+        100.0
+      ],
+      "raw_median_over_city": 1.29,
+      "shared_median_over_city": 1.03
+    }
+  ]
+}

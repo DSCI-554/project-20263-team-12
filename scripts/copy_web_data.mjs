@@ -1,7 +1,7 @@
 // Copies only the web-facing processed files into public/data so the Vite build
 // (and the GitHub Pages deployment) ships a small asset bundle instead of the raw
 // 60+ MB shapefiles in data/raw.
-import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +40,17 @@ for (const file of FILES) {
   copyFileSync(from, join(dest, file));
   copied += 1;
   console.log(`[copy-data] ${file}`);
+}
+
+// Member 3 residential buildings: optional, copied as a folder of on-demand chunks.
+const bSrc = join(src, 'residential_buildings');
+const bDest = join(dest, 'residential_buildings');
+rmSync(bDest, { recursive: true, force: true });
+if (existsSync(bSrc)) {
+  mkdirSync(bDest, { recursive: true });
+  const bFiles = readdirSync(bSrc).filter((file) => file.endsWith('.json'));
+  bFiles.forEach((file) => copyFileSync(join(bSrc, file), join(bDest, file)));
+  console.log(`[copy-data] residential_buildings/ (${bFiles.length} files)`);
 }
 
 console.log(`[copy-data] ${copied}/${FILES.length} files ready in public/data`);
