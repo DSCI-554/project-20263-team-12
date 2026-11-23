@@ -1,12 +1,10 @@
 # FEEDBACK
 
-🌟 Excellent work — outstanding job overall!
-
 **Raw Score:** 88
 
-**Competitive Adjustment:** +7.5
+**Competitive Adjustment:** +3.5
 
-**Final Adjusted Score:** 95.5
+**Final Adjusted Score:** 91.5
 
 ---
 
@@ -38,7 +36,7 @@
 
 ## Grade details
 
-- Graded commit: fad48e5 (2026-11-21 16:08)
+- Graded commit: b3f8cbb (2026-11-22 19:59)
 - Organization — Sections — FULL CREDIT (0 pts deducted): All five sections appear in the standard order, with a separate Data section and a Results section, and there are no unnecessary sub-subsections.
 - Organization — Abstract length — FULL CREDIT (0 pts deducted): The abstract is about 151 words, within the 150–250 range.
 - Organization — Keywords — FULL CREDIT (0 pts deducted): A Keywords line follows the abstract.
@@ -93,7 +91,6 @@
 - Methodology — Reachability challenge design (units): Your paper does not justify the choice of census tracts over other areas. For example, tracts are the smallest units with reliable population counts for the area.
 - Methodology — Reachability challenge design (road layer): Your road layer does not follow the clinic accessibility map for the road encoding: in the clinic map, the roads from each area to its closest clinics are colored by travel time on the same scale as the areas, and stay visible where they cross an area of the same color. The paper also does not justify the choice of network. For example, drivers to a clinic use arterials and highways, while trails do not reach one.
 - Methodology — Demo integration: The "Need vs. supply" tab is a Figma preview. In the final, make it a working display in the same dashboard.
-- Video — Visibility: the video is unlisted, which is accepted only for the pre-submission. Make it public on YouTube for the final submission: an unlisted video then loses all the video points.
 - Video — Primary challenge: The primary view is shown as a Figma design. In the final, show the working display in the site and explain how its supply values were computed.
 - Presentation — Length: the deck has 9 slides, too many for a 5-minute presentation and demo. Narrow it to about 8 slides for the 5 minutes, and keep the rest after the closing slide as backup for questions.
 
