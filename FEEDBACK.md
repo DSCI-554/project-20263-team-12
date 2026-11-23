@@ -1,97 +1,95 @@
 # FEEDBACK
 
-**Raw Score:** 88
+**Raw Score:** 84.5
 
-**Competitive Adjustment:** +3.5
+**Competitive Adjustment:** +1.5
 
-**Final Adjusted Score:** 91.5
+**Final Adjusted Score:** 86
 
 ---
 
 ## Paper: Organization & Presentation (15 pts)
+- No roadmap paragraph (-1 pts)
 - Figures not properly formatted or lacking a caption (-0.5 pts)
-- Tables not properly formatted or lacking a caption (-0.5 pts)
 
 ## Paper: Purpose & Contribution (20 pts)
-- Primary challenge is not stated in the introduction as a visualization challenge, with why it is difficult (-1 pts)
+- Purpose is not clearly articulated (-1 pts)
+- Visualization contributions are not clearly articulated, each tied to the challenge it answers (-2 pts)
 - References are missing or not cited in LNCS format; related work must cite visualization work on the reachability challenge and on the primary challenge, and research on the primary application's topic (-1 pts)
 - Limitations and future work are not thoughtfully discussed, including what was planned but not finished (-1 pts)
 
 ## Paper: Methodology & Implementation (20 pts)
+- The design process is not well explained and justified (-1 pts)
 - The implementation process is not well explained and justified, including the tools used to build the custom visualizations (e.g., deck.gl, D3) and how Vue/React and Bootstrap facilitate the display (-1 pts)
 - The displays are not integrated into a custom dashboard: both challenges' views combined in one coordinated app (linked views, shared controls, Vue/React and Bootstrap layout), described and shown (-1 pts)
 - Primary challenge design: the display does not fit the challenge, or the paper does not explain and justify it (pipeline, marks and encodings for the data types, color maps, legibility at the data's scale, interaction), -1 pt per element missing or weak (-2 pts).
-- Primary challenge: the aspects that add complexity (data scale, what must be computed for each layer, data that changes over time, data gaps) and how the design handles them are not discussed (-1 pts)
-- Primary challenge: Results do not show that the design addresses the challenge (figures, comparisons, measurements, integration in the app or dashboard), or a new display's validation is not discussed (-1 pts)
-- Reachability challenge design: the map is not the required travel-time accessibility map with flow lines, or the paper does not explain and justify it (clinic-like resources with routes from each area to its closest ones, named administrative boundaries justified for the use case, the choropleth's encoding and how travel time is calculated, the road type and its travel-time encoding with same-color conflicts handled, legibility and interaction), -1 pt per element missing or weak (-2 pts).
+- Reachability challenge design: the map is not the required travel-time accessibility map with flow lines, or the paper does not explain and justify it (clinic-like resources with routes from each area to its closest ones, named administrative boundaries justified for the use case, the choropleth's encoding and how travel time is calculated, the road type and its travel-time encoding with same-color conflicts handled, legibility and interaction), -1 pt per element missing or weak (-3 pts).
 
 ## Project Repository (15 pts)
 ✅ Good job!
 
 ## Video Demo (15 pts)
-✅ Good job!
+- Video does not show the primary challenge's display in the site and explain what was done and how it was built (-1 pts)
 
 ## Presentation (15 pts)
 ✅ Good job!
 
 ## Grade details
 
-- Graded commit: b3f8cbb (2026-11-22 19:59)
-- Organization — Sections — FULL CREDIT (0 pts deducted): All five sections appear in the standard order, with a separate Data section and a Results section, and there are no unnecessary sub-subsections.
-- Organization — Abstract length — FULL CREDIT (0 pts deducted): The abstract is about 151 words, within the 150–250 range.
+- Graded commit: 05ff088 (2026-11-22 21:16)
+- Organization — Sections — FULL CREDIT (0 pts deducted): Abstract, Introduction, Related Work, Data, Design and Implementation, Results and Conclusion appear in the standard order, and the subsections are not over-split.
+- Organization — Abstract length — FULL CREDIT (0 pts deducted): The abstract is about 150–155 words, inside the 150–250 range.
 - Organization — Keywords — FULL CREDIT (0 pts deducted): A Keywords line follows the abstract.
-- Organization — Roadmap — FULL CREDIT (0 pts deducted): The last sentences of the introduction say what Sections 2 to 6 cover.
-- Organization — Prose — FULL CREDIT (0 pts deducted): All sections are written in paragraphs, with no bullet lists carrying content.
-- Organization — Formatting — FULL CREDIT (0 pts deducted): The paper uses the single-column LNCS layout with running section numbers and LNCS-style references.
-- Organization — Outline — FULL CREDIT (0 pts deducted): The headings follow the standard outline.
-- Organization — Figures and tables — FULL CREDIT (0 pts deducted): The paper has one figure and two tables, all captioned.
-- Organization — Placement — FULL CREDIT (0 pts deducted): Fig. 1, Table 1 and Table 2 sit at the top of a page, near where they are first referenced.
-- Organization — Figure format — DEDUCTION (-0.5 pts): Fig. 1 packs two screenshots into one row, so the legend, panel text and the colors of the Figma view cannot be read at print size.
-- Organization — Table format — DEDUCTION (-0.5 pts): The columns of both tables run together (for example "404 stations, 3,025 ports" touches the next column in Table 1, and the Table 2 headers nearly touch). Table 2 does not say in its headers which ratio each value is.
-- Purpose — Purpose — FULL CREDIT (0 pts deducted): The introduction explains that renters cannot charge at home and depend on public DC fast charging. It also says planners judge access by distance or raw counts, so the purpose and audience are clear.
-- Purpose — Contributions — FULL CREDIT (0 pts deducted): The two contributions each say what was built and for which view: the deployed reachability view, and the designed renter-versus-shared-supply view.
-- Purpose — Primary challenge statement — DEDUCTION (-1 pts): The introduction names "spatial mismatch" as the primary challenge. It does not explain why it is hard: it does not name the encodings or say that shared supply must be computed, and it does not say why a stock chart cannot show it.
-- Purpose — Reachability challenge statement — FULL CREDIT (0 pts deducted): The introduction states the legibility problem with numbers: 1,106 routes and 404 stations over a tract choropleth become a mesh that hides both.
-- Purpose — References — DEDUCTION (-1 pts): The related work covers the topic and the isochrone and flow-map forms in a sentence each. For the primary challenge, only one visualization work (the bivariate-map paper) is cited, and no existing EV-charging or access maps are discussed. Nothing covers travel-time research such as traffic or congestion.
-- Purpose — Limitations and future work — DEDUCTION (-1 pts): The conclusion lists limitations (free-flow times, reliability and queues, renter households as a proxy for demand) in one sentence without their effect on what the maps show. Future work does not say how the unbuilt primary view will be completed.
-- Methodology — Design process — FULL CREDIT (0 pts deducted): The paper justifies fixed breaks over quantiles, tercile classes, and a station catchment shown as highlighted tracts instead of overlapping isochrones.
-- Methodology — Implementation process — DEDUCTION (-1 pts): The pipeline (Python, OSMnx, NetworkX) and deck.gl, MapLibre and React are explained. Bootstrap is never mentioned, and one or two sentences on how React and Bootstrap support the layout would complete it.
-- Methodology — Data — FULL CREDIT (0 pts deducted): Table 1 gives each source with date, size and attributes, the cleaning steps are described, and the estimated free-flow speeds come with a plausibility check.
-- Methodology — Dashboard integration — DEDUCTION (-1 pts): The paper describes linking inside the reachability view only, and Fig. 1 shows the two views separately. It does not describe how the two displays work together in one app.
-- Methodology — Usage scenarios — FULL CREDIT (0 pts deducted): Each challenge has a subsection with a planner task: picking an underserved tract for a new station, and clicking a tract and then a station.
-- Methodology — Primary challenge design — DEDUCTION (-2 pts): The 2SFCA pipeline, the bivariate encoding and the display's fit are explained. The color scale is not justified for colorblind readers, and legibility of the tract-level map and its interaction are only briefly covered and unreadable in the figure.
-- Methodology — Primary challenge complexity — DEDUCTION (-1 pts): Beyond one sentence on buffer-edge supply, the paper does not discuss the scale of the 2SFCA computation, change over time, or data gaps and how the design handles them.
-- Methodology — Primary challenge evidence — DEDUCTION (-1 pts): The evidence is a Figma screenshot and Table 2. The paper does not discuss how the new bivariate display will be validated against existing displays, for example by expert feedback or a small user study.
-- Methodology — Reachability challenge design — DEDUCTION (-2 pts): The map fits the required type (many stations, routes from each tract to its nearest one, a sequential classed choropleth with a justified mode, threshold and calculation). Census tracts are named but not justified. The road network is not justified, the road encoding is not tied to travel time, and the same-color conflict is not addressed.
-- Methodology — Reachability challenge complexity — FULL CREDIT (0 pts deducted): The paper handles route overplotting with on-demand routes and discloses free-flow times, the November 2026 station snapshot and the omission of reliability and queues.
-- Methodology — Reachability challenge evidence — FULL CREDIT (0 pts deducted): Fig. 1 (left) shows the deployed map with a selected route, and Section 5.2 reports measurements (median 2.21 min, 95.4% within 5 min, 272-tract catchment).
-- Repository — Demo integration — FULL CREDIT (0 pts deducted): The site is one dashboard with two tabs, "Need vs. supply" (design preview) and "Reachability map", under shared header controls.
-- Video — Title slide — FULL CREDIT (0 pts deducted): The video opens with a title slide showing the project title and "Team 12".
-- Video — Topic — FULL CREDIT (0 pts deducted): The narration explains why renters depend on public fast charging, the question asked, and that the audience is city and utility EV planners.
-- Video — Primary challenge — FULL CREDIT (0 pts deducted): The video shows the Figma design inside the site while the narration explains the axes and the priority-gap cell.
-- Video — Reachability challenge — FULL CREDIT (0 pts deducted): The video shows the map and explains snapping to the road network, free-flow travel times and the 5, 10 and 15 minute counts.
-- Video — Integration — FULL CREDIT (0 pts deducted): The video moves from the Need vs. supply tab to the Reachability map tab in the same dashboard.
-- Video — Other features — FULL CREDIT (0 pts deducted): The video shows tract and station clicks, tooltips, the all-routes layer toggle, catchments and the scatter chart.
+- Organization — Roadmap — DEDUCTION (-1 pts): The introduction ends with a sentence about the dashboard and never tells the reader what Sections 2–6 cover.
+- Organization — Prose — FULL CREDIT (0 pts deducted): Every section is written in paragraphs, with no bullet or numbered lists carrying content.
+- Organization — Formatting — FULL CREDIT (0 pts deducted): The paper follows the single-column LNCS layout with numbered sections and the LNCS reference style.
+- Organization — Outline — FULL CREDIT (0 pts deducted): The headings follow the standard outline, with Data added.
+- Organization — Figures and tables — FULL CREDIT (0 pts deducted): The paper has two captioned figures and one captioned table.
+- Organization — Placement — FULL CREDIT (0 pts deducted): Table 1 sits at the top of the page where the Data section begins, and Figs. 1 and 2 follow their first references at the top of page 4.
+- Organization — Figure format — DEDUCTION (-0.5 pts): Fig. 2 has no color key for its yellow choropleth, and its station panel is cropped to three lines. Fig. 1 is a small crop of one corner of the city, so the map colors are hard to read at print size.
+- Organization — Table format — FULL CREDIT (0 pts deducted): Table 1 has a numbered caption above it, no vertical rules, a clear header for each column, and a "Table 1" reference in the text.
+- Purpose — Purpose — DEDUCTION (-1 pts): The introduction says renters lack home charging and that station maps hide shared ports. It never says who the dashboard is for (planners, residents) or what they should be able to decide with it.
+- Purpose — Contributions — DEDUCTION (-2 pts): The introduction has no contributions statement. It only says the system "integrates 2SFCA with selectable routes," which describes features and does not name the visual-design contributions or the challenge each one answers.
+- Purpose — Primary challenge statement — FULL CREDIT (0 pts deducted): The introduction sets "Our primary challenge is computational and visual" in its own sentence. It names the computed shared capacity across overlapping catchments, the encoding of need and supply across 2,663 block groups, and why station maps fall short.
+- Purpose — Reachability challenge statement — FULL CREDIT (0 pts deducted): The introduction says travel times and route geometries are in no source dataset and must be derived on a road graph. It also says drawing all 20,455 candidate paths would obscure the choropleth, so one path is emphasized.
+- Purpose — References — DEDUCTION (-1 pts): Related Work cites no visualization work on travel-time or accessibility choropleths with route or flow layers. Works for the primary challenge are limited to Trumbo's bivariate maps. Dijkstra, Delling and Wagner, and Luo et al. are methods cited in a clause, not compared with the project.
+- Purpose — Limitations and future work — DEDUCTION (-1 pts): The conclusion lists limitations with some effects, such as free-flow times overstating catchments. Future work is one sentence naming traffic, live reliability, building-level origins, thresholds, and usability studies, with no plan for any of them.
+- Methodology — Design process — DEDUCTION (-1 pts): The paper describes the final encodings (terciles, magenta priority class, casing) but never mentions alternatives, sketches, or iterations. It also gives no reasons for choosing the bivariate map or the route display over other options.
+- Methodology — Implementation process — DEDUCTION (-1 pts): The pipeline (Python, OSMnx, NetworkX), React shared state, deck.gl, and MapLibre are described. The paper never says how Bootstrap supports the layout, and it does not describe Gen AI use. One or two sentences on Bootstrap and on Gen AI would close this.
+- Methodology — Data — FULL CREDIT (0 pts deducted): Table 1 and the Data section give each source, its snapshot year, unit, and use, along with filtering, record counts, and processing. The estimated speeds (40 km/h fallback) are disclosed.
+- Methodology — Dashboard integration — DEDUCTION (-1 pts): Section 4.2 says React shares selection state across the map, panels, legend, and chart. The paper has no overview figure of the whole dashboard, only two small crops, so the layout and view coordination are not shown.
+- Methodology — Usage scenarios — FULL CREDIT (0 pts deducted): Section 5.1 walks a planner through a priority area, and Section 5.2 walks a resident through choosing a station. Each reports findings, such as the 2.8 to 1.25 advantage shrinkage and the 2,657 of 2,663 block groups within 15 minutes.
+- Methodology — Primary challenge design — DEDUCTION (-2 pts): The bivariate display fits the challenge, and the 2SFCA pipeline and encodings are described and tied to Trumbo. The tercile breaks and the palette are not justified, and colorblind safety is not discussed. Fig. 1 is a small corner crop, so legibility at 2,663 block groups is not shown.
+- Methodology — Primary challenge complexity — FULL CREDIT (0 pts deducted): The paper covers the 2,663 units, the computed shared supply, 27 zero-renter groups shown gray, simplified polygons, and static free-flow timing. It also covers the edge effect from omitting renters outside the City.
+- Methodology — Primary challenge evidence — FULL CREDIT (0 pts deducted): Fig. 1 and the raw-versus-shared comparison (r = +0.47 against −0.07, quintile advantage 2.8 to 1.25) show the design changes what is seen. Usability studies are named as future work.
+- Methodology — Reachability challenge design — DEDUCTION (-3 pts): The map routes from block groups to many stations and meets the fit and interaction elements. The paper does not say why block groups were chosen. The travel-time classes and the 15-minute driving threshold are listed without justification or a legend in Fig. 2. Roads are colored by road class, not by travel time on the choropleth's scale, and the road network is not justified.
+- Methodology — Reachability challenge complexity — FULL CREDIT (0 pts deducted): The paper covers 20,455 candidate paths, 32 on-demand route shards, precomputed metrics, free-flow versus traffic, and reported ports versus live availability.
+- Methodology — Reachability challenge evidence — FULL CREDIT (0 pts deducted): Section 5.2 and Fig. 2 walk through a route and a catchment (1,247 block groups). They report citywide results, such as 2,657 block groups reaching a station within 15 minutes, with the map integrated in the dashboard.
+- Repository — Demo integration — FULL CREDIT (0 pts deducted): The site is one dashboard. The need-versus-supply choropleth, station layer, route layer, catchment, and drive-time scatter plot share one set of layer toggles and selection.
+- Video — Title slide — FULL CREDIT (0 pts deducted): The video opens on a slide titled "ChargeReach LA: Mapping Access to Public Fast-Charging Infrastructure" with "Team 12".
+- Video — Topic — FULL CREDIT (0 pts deducted): The narration explains that renters often cannot charge at home and rely on public DC fast charging. It names city and utility EV planners as the audience and "find tracts with high need but low supply" as their task.
+- Video — Primary challenge — DEDUCTION (-1 pts): The video shows the need-versus-supply map and explains how to read the legend. It never says how the supply value is computed (shared capacity across overlapping catchments), which is not obvious from the display.
+- Video — Reachability challenge — FULL CREDIT (0 pts deducted): The video shows the reachability tab. The narration explains snapping to the road network, free-flow travel times, nearest station, and the 5, 10, and 15-minute reach.
+- Video — Integration — FULL CREDIT (0 pts deducted): The video moves from the need-versus-supply tab to the reachability tab within the same dashboard.
+- Video — Other features — FULL CREDIT (0 pts deducted): The video shows and narrates clicking a block group to see its route, selecting a station to see its coverage area, and the scatter plot.
 
 ## Suggestions
 
-- Organization — Sections: The Introduction, Related Work, Design & Implementation and Results sections are adequate but thin, so add the missing pieces named in the items below. The Conclusion is weak: it covers limitations and next steps in only a few sentences.
-- Organization — Figure format: Fig. 1 packs two screenshots into one row, so the legend, panel text and colors cannot be read at print size. Give each view its own larger figure, or crop to the map and legend.
-- Organization — Table format: The columns of Tables 1 and 2 run together. Add column spacing, and say in the Table 2 headers or caption what each ratio is.
-- Purpose — Primary challenge statement: Your introduction does not say why showing need and shared supply on one map is hard, which encodings must be computed, or why a stock chart does not show them. For example, in the clinic accessibility map, the challenge is showing each area's travel time to its closest clinics. Those times are in no dataset, so they are computed by routing, and the routes share the areas' color scale, so the roads and areas must stay legible together.
-- Purpose — Reachability challenge statement: Your introduction does not say that the drive times and routes are computed, or why no stock map draws them. For example, in the clinic accessibility map, the challenge is showing each area's travel time to its closest clinics. Those times are in no dataset, so they are computed by routing, and the routes share the areas' color scale, so the roads and areas must stay legible together.
-- Purpose — References: For visualization work on the primary challenge, add works that visualize EV-charging or service-access equity, and say what each does and what it lacks. For the reachability model, add research on travel time under traffic or time-dependent routing. Discuss the accessibility and flow maps you cite by how they compute and encode travel time, compared with your own.
-- Purpose — Limitations and future work: Say what each limitation does to what the maps show, for example how free-flow times change which tracts look well served. For the unbuilt primary view, say how you will complete it (data, computation, design), and likewise for the 10-minute test and the buffer-tract demand.
-- Methodology — Implementation process: Add one or two sentences on how React and Bootstrap support the dashboard (components per view, shared state, responsive layout).
-- Methodology — Dashboard integration: Describe how the two views will be combined in one app, with shared controls or selections, and show an overview figure of the whole dashboard.
-- Methodology — Usage scenarios: The primary scenario rests on a Figma placeholder. In the final, walk through the deployed primary view step by step with figures, and extend the reachability scenario with its own figures.
-- Methodology — Primary challenge design: Justify the bivariate color scale for colorblind readers and explain the choice of classes. Describe how the view stays legible across 1,108 small tracts and which interactions support the planner's task, in a figure large enough to read.
-- Methodology — Primary challenge complexity: Discuss the scale of the 2SFCA computation, how the view would be refreshed when stations or ACS data change, and how data gaps or uncertainty appear in the display.
-- Methodology — Primary challenge evidence: Plan or report a validation of the bivariate display, such as a comparison with a side-by-side raw-count map, expert feedback from planners, or a small user study.
-- Methodology — Reachability challenge design (units): Your paper does not justify the choice of census tracts over other areas. For example, tracts are the smallest units with reliable population counts for the area.
-- Methodology — Reachability challenge design (road layer): Your road layer does not follow the clinic accessibility map for the road encoding: in the clinic map, the roads from each area to its closest clinics are colored by travel time on the same scale as the areas, and stay visible where they cross an area of the same color. The paper also does not justify the choice of network. For example, drivers to a clinic use arterials and highways, while trails do not reach one.
-- Methodology — Demo integration: The "Need vs. supply" tab is a Figma preview. In the final, make it a working display in the same dashboard.
-- Video — Primary challenge: The primary view is shown as a Figma design. In the final, show the working display in the site and explain how its supply values were computed.
-- Presentation — Length: the deck has 9 slides, too many for a 5-minute presentation and demo. Narrow it to about 8 slides for the 5 minutes, and keep the rest after the closing slide as backup for questions.
+- Organization — Sections: Introduction (Weak) — add a contributions statement, the intended users, and a roadmap paragraph. Related Work (Weak) — discuss each cited work in a sentence or two on what it does and what it lacks. Design & Implementation and Results (Adequate) — add design alternatives and a whole-dashboard overview figure. Conclusion (Adequate) — give a plan for each piece of future work.
+- Organization — Roadmap: The end of the introduction should include a short paragraph saying what Sections 2 through 6 cover. This is all it takes.
+- Organization — Figure format: Fig. 2 needs a color key (for example in the caption) for the choropleth and route colors, and its station panel should show enough to read. Fig. 1 should show a larger part of the city so the colors can be told apart at print size.
+- Purpose — Purpose: The introduction does not say who the dashboard is for or what they decide with it. For example, say whether planners and residents each use it, and for what.
+- Purpose — Contributions: The introduction lists no visualization contributions. Each should name the challenge it answers and what was built for it, for example the bivariate need and shared-supply map for the primary challenge and the selectable-route layer for the reachability challenge.
+- Purpose — Primary challenge statement (Adequate: shared supply across overlapping catchments): The statement does not name each encoding or explain why a stock chart or station map cannot show them. For example, in the clinic accessibility map, the challenge is showing each area's travel time to its closest clinics. Those times are in no dataset, so they are computed by routing, and the routes share the areas' color scale, so the roads and areas must stay legible together.
+- Purpose — Reachability challenge statement (Adequate: keeping route layer and choropleth legible): The statement says travel times are computed and routes would clutter the map. It does not say why no stock map draws these values or what has to be computed for each encoding. For example, in the clinic accessibility map, the challenge is showing each area's travel time to its closest clinics. Those times are in no dataset, so they are computed by routing, and the routes share the areas' color scale, so the roads and areas must stay legible together.
+- Purpose — References (Weak; weakest group: reachability visualization): Add works on travel-time or accessibility maps with route or flow layers, such as isochrone and accessibility maps for clinics or other services, compared on how they compute and encode travel time. Add visualizations of bivariate need and supply data and of EV charging equity. Add research on EV charging demand and on travel time under traffic. Each should be discussed for what it lacks that this project adds.
+- Purpose — Limitations and future work: Say how each future item would be done, for example how traffic slowdown would be modeled, what data would give live reliability, and how the usability study would run. Also say what the single origin per block group hides on the map.
+- Methodology — Design process: Describe alternatives you considered, such as other bivariate palettes or showing all routes, and sketches or Figma iterations. Say why the chosen encodings suit the data and tasks.
+- Methodology — Implementation process: One or two sentences on how Bootstrap supports the layout, and one on how Gen AI was used in design or coding, would complete this.
+- Methodology — Dashboard integration: Add an overview figure of the whole dashboard and describe how the map, panels, legend, and chart respond to one another.
+- Methodology — Primary challenge design (marks and color; legibility): Justify the tercile breaks and the palette, including colorblind safety. Show the map at a scale where 2,663 block groups are legible.
+- Methodology — Reachability challenge design (units): Your paper does not justify the choice of block groups over other units. For example, tracts are the smallest units with reliable population counts for the area.
+- Methodology — Reachability challenge design (choropleth encoding and calculation): The travel-time classes, threshold, and mode are listed without a reason, and Fig. 2 has no legend. In the clinic accessibility map, each area is colored by its travel time to its closest clinics on a sequential scale with justified breaks. Its start point, closest set, router and speeds, and areas beyond the threshold are all explained.
+- Methodology — Reachability challenge design (road layer): Your road layer does not follow the clinic accessibility map. There, the roads from each area to its closest clinics are colored by travel time on the same scale as the areas, and stay visible where they cross an area of the same color. The paper also does not justify the choice of network. For example, drivers to a clinic use arterials and highways, while trails do not reach one.
 
 > *Note: The competitive adjustment normalizes scores relative to the top performing projects in the cohort.*
